@@ -1,6 +1,1365 @@
 {
-  "version": "20261204-221422",
+  "version": "20261204-223934",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
-  "loadOrder": [],
-  "files": []
+  "loadOrder": [
+    "Uglywear.esp"
+  ],
+  "files": [
+    {
+      "name": "Icons/uglywear/uw_cool_exquisite_belt_01_0.dds",
+      "sha256": "70e3f2095aecab23025f8a47783f0b74e914d4e110d131d0ac4c4580b11a1852",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_cool_exquisite_pants_01_0.dds",
+      "sha256": "48077456e860c00a336b80868378cf6ec4d39ac6077600944f13a7045fa08fbb",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_cool_exquisite_robe_01_0.dds",
+      "sha256": "e929c05f39b57416ab65dea4110dd6390d0eea2d31c001b38069281671e68912",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_cool_exquisite_shirt_01_0.dds",
+      "sha256": "21fea7b44ed11adad40bf67f509041ff91cfceb8a5a278568c57b58d901b1a01",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_cool_exquisite_shoes_01_0.dds",
+      "sha256": "73f2704988eac7f5ad59859230645a231800502087c704eef60d8f4a95e8d669",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_belt_01_0.dds",
+      "sha256": "5e38d6727d4d110eb704c1171cc09c824f0ad4e1c0f5e052947a5ae807d1240f",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_belt_01_1.dds",
+      "sha256": "7c9021e2e67e4c06815bb95737434acb81c38ef71c28f6024d444b60bf617fa6",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_belt_01_2.dds",
+      "sha256": "c32b3a1bd3f5b71c7da81852c3c083a2a41fe6c68a3ada024f36b06e56c64db2",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_glove_left_01_0.dds",
+      "sha256": "475edb837aa1a099b617e9c52e6a604baef4ce9711597fbcce44b68ed8a298b5",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_glove_left_01_1.dds",
+      "sha256": "66d1a2444a6bdda558fdf37c86070f99388faea8bae7b36e0eb8e6eb02483741",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_glove_left_01_2.dds",
+      "sha256": "20343b849455dd07a6895c22f844d07b0b33a87eb828b0d8062b8e3939037bc4",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_glove_right_01_0.dds",
+      "sha256": "475edb837aa1a099b617e9c52e6a604baef4ce9711597fbcce44b68ed8a298b5",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_glove_right_01_1.dds",
+      "sha256": "66d1a2444a6bdda558fdf37c86070f99388faea8bae7b36e0eb8e6eb02483741",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_glove_right_01_2.dds",
+      "sha256": "20343b849455dd07a6895c22f844d07b0b33a87eb828b0d8062b8e3939037bc4",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_pants_01_0.dds",
+      "sha256": "ae80958391bb6c92aaa20ab650a418f4e7f9d7fd0da68208a3122ecbb178a8cb",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_pants_01_1.dds",
+      "sha256": "41d784c87a6f0f88fdd5374138497d6d5048f88f1d6bf5ab4b41e23bf64a315c",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_pants_01_2.dds",
+      "sha256": "5f40300855e164aff9d424c0b5068425a006fd8d24e34b81fdaa92f61525eb28",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_robe_01_0.dds",
+      "sha256": "da0d3f4834b9e5085656297b96910ec604eecc04c3c137094e1a9a54628307fc",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_robe_01_1.dds",
+      "sha256": "60d0d1a5b72106944caeabf980095e2b84ff7f75a5f092f580eb645dd28d259c",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_robe_01_2.dds",
+      "sha256": "59f1bf81a9bd301ffa936dcd6493e7aef4203973bb2483b26dfa2a5f1fc9d87f",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_shirt_01_0.dds",
+      "sha256": "081586d7dc6248d5853934e49e6a3bf509b49a8301da671c0266c3d5e29f4785",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_shirt_01_1.dds",
+      "sha256": "0388ce0832f40672b0f59a0010f79b0fd707e615c99632dc1a905b1c6ddc4cff",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_shirt_01_2.dds",
+      "sha256": "2bf8d8ad5702814856bfd3e101caeec39fa421c2b34725056ccb4564daba9bed",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_shoes_01_0.dds",
+      "sha256": "584dad16025a6bc6542c279a439c1e135b1fc9e6fe5bef3b051fa6a2d1bf330d",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_shoes_01_1.dds",
+      "sha256": "ccc45911126f8e77cdb0230683ce040a8b719154c07963235a4c57e792ac696e",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_shoes_01_2.dds",
+      "sha256": "607c7b3e4dac64ab1b8255915d2f0bce17acc6f426ac3ce4c09838b3fe601936",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_skirt_01_0.dds",
+      "sha256": "4f87881a4566e7f8077f1b9bed38b1ea803043613f08bcbd5232aafe828e1284",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_skirt_01_1.dds",
+      "sha256": "0817cb4199cdb37023f1bca9a943755a5e2127e6b5ed216570672e47587d09e4",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_common_skirt_01_2.dds",
+      "sha256": "0643605629abcb0e41925aae64bb36a51489cc45681a2d8112da6b7db08de5c5",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_expensive_pants_01_0.dds",
+      "sha256": "c4b696e5d3471720b22ec572ecb2ec2138fe53e045f56638086184789e3966aa",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_expensive_pants_01_1.dds",
+      "sha256": "477c185df27ded64fbae3dd574ffc3b35fecc963681cb3cbb3c0406bfe62909c",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_expensive_pants_01_2.dds",
+      "sha256": "646ce1c7ce9a8097126b73f4a0bc62dcf402d621dd4c95e62a9e411da3e321cc",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_expensive_shirt_01_0.dds",
+      "sha256": "a136a3d80762a8af77cfb2640e7821cf25ca9b4f2c090465555ee5dc018c9d46",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_expensive_shirt_01_1.dds",
+      "sha256": "49ba174abdcb43798c25bf7d262d83e962f2681df3df67370cc5da35f0b020d6",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_expensive_shirt_01_2.dds",
+      "sha256": "5fc34ff79f0abf8b23ba45344ee1d26ff8f4856763b4b4b4c2dcded14d7b929e",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_extravagant_robe_01_0.dds",
+      "sha256": "c4e67870e1435620a69abbea345758bc505e5371bb8132c1c7838fc1abba117c",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_extravagant_robe_01_1.dds",
+      "sha256": "65d5395a99ad41200b0de0f6c0a9e653676cf28bb8ba935122f5b1d82ef833ae",
+      "size": 4224
+    },
+    {
+      "name": "Icons/uglywear/uw_ugly_extravagant_robe_01_2.dds",
+      "sha256": "f553c962c78e72f6982d22298584569d8e856f0691d2ceeec545b99b4c83daaa",
+      "size": 4224
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_belt_01_0_gnd.nif",
+      "sha256": "1aea6684bebf63b57aa80b1e29d11f262c68b7a80ffb2a9642b31f159a8e06a2",
+      "size": 6799
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_pants_01_0_b0.nif",
+      "sha256": "8a3fc65bacc34bce45fe636c3c3031f514eacce36f0531260749534949153769",
+      "size": 3644
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_pants_01_0_b1.nif",
+      "sha256": "07c4d298fd632c1a2dd44522f83ce6d8cb8d8275ac2b80cedccae5eeac90404e",
+      "size": 6702
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_pants_01_0_b2.nif",
+      "sha256": "9e2899a772fb8224f9fcda777d6489663b70b991f49776c8ebd2a9d5b0365878",
+      "size": 2725
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_pants_01_0_b3.nif",
+      "sha256": "bfccd08b23bb0547c1071ba77aa97b239e1fe1c49f6255b5396171d956932c87",
+      "size": 2966
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_pants_01_0_gnd.nif",
+      "sha256": "bd0505370e0ea0f3e1ef2ddbaa7184a3c4cb1321f24a5363a1bdbd46c483f64b",
+      "size": 2351
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_robe_01_0_b0.nif",
+      "sha256": "b0902c62043d1402a6fde3bfea6bb8d9184987dbb27ab0e04c35199f94417221",
+      "size": 80865
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_robe_01_0_gnd.nif",
+      "sha256": "7e3357b3630d04c96f1f3f20f72424ba894a8c81cf91ef13a398cef4558f5353",
+      "size": 2214
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shirt_01_0_b0.nif",
+      "sha256": "02ae777d1db60b91e9cc30928408e4612482358cbb1931f027c3dab591f7c31b",
+      "size": 26061
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shirt_01_0_b1.nif",
+      "sha256": "bd7cb0cce9dc799ca1f4bc11dc9fc895b2c7ddb484e732023bee1fe97f74ea33",
+      "size": 5188
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shirt_01_0_b2.nif",
+      "sha256": "9fd8864267df43e8bd6beeeaacd7fd4af44ab6f7479a56f0b83f6ff53e57b518",
+      "size": 3367
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shirt_01_0_b3.nif",
+      "sha256": "7ae7156515ee8bc57571710e4587005e8125e7ef885fc34fa5768465a3656c83",
+      "size": 1883
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shirt_01_0_gnd.nif",
+      "sha256": "88052f0dbeda352c446b45dae33728c10b974b14fb8c85a910c5439ee10866fe",
+      "size": 2356
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shoes_01_0_b0.nif",
+      "sha256": "6e556d825e6971f34b38502510436ead68388f3a0019a1280accc267a4d84d02",
+      "size": 6880
+    },
+    {
+      "name": "Meshes/uglywear/uw_cool_exquisite_shoes_01_0_gnd.nif",
+      "sha256": "0fe218cc8fe75956a4e29b9f195ef3a3ccc3a03a89edf0ea9051822b358c3d98",
+      "size": 8358
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_belt_01_0_gnd.nif",
+      "sha256": "cd877c5f91cfcb287ffa353c1289fabbcb3949a460cd118335f679c66f586ca7",
+      "size": 6672
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_belt_01_1_gnd.nif",
+      "sha256": "4cede9d8ad9fb711dded86887ea28d44c45ec677589592ee68fa8a822aec8582",
+      "size": 6672
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_belt_01_2_gnd.nif",
+      "sha256": "b879c441afdae301a52c0ae2d8c6f555eeb89f1f40aa9c5282d334f8cb0a57f5",
+      "size": 6672
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_left_01_0_b0.nif",
+      "sha256": "f13bbc0ee4b1098069772ba63f7aef4b7a2afc4df2dcc937e2ab1744c2e75def",
+      "size": 32005
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_left_01_0_gnd.nif",
+      "sha256": "7a617cb14950466798608da2f5d8944fbbd7cdb03819350ca51164e2b2a06f48",
+      "size": 8124
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_left_01_1_b0.nif",
+      "sha256": "e09a1a0a7cb56a5ba6d8bb36366b4c5c975719132958d601b7a23ebedc14fdaf",
+      "size": 32005
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_left_01_1_gnd.nif",
+      "sha256": "470d1aba6f938be8f9ed87142e9b1bcd1e04028dca3b53a38728b123a540755a",
+      "size": 8124
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_left_01_2_b0.nif",
+      "sha256": "b2f2df85c817a79e0d2af9c22f99ac93c28a93c34b1b6fe5f72280bc3502cdb7",
+      "size": 32005
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_left_01_2_gnd.nif",
+      "sha256": "2bd9e4ef8932857ee5839b2c683eedc1af786ddb68aa74b30a863acca4f05665",
+      "size": 8124
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_right_01_0_b0.nif",
+      "sha256": "0ccb470b0cebac141c6ceb30d468c16563b32ea4ac1a305c485b21c35728b5e1",
+      "size": 32005
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_right_01_0_gnd.nif",
+      "sha256": "cf7d196993afc906c754dc39efdb100617c3104e365d9750474cd33f7d473909",
+      "size": 8124
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_right_01_1_b0.nif",
+      "sha256": "5cedf1cc2992a6944971040381476ac7d8fa6a8b39f4a221ee77f8eaa1348580",
+      "size": 32005
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_right_01_1_gnd.nif",
+      "sha256": "b4ebe8c7ab9683a7d01e42ef6c3c10011584278799cdd1e31486f56d3749db53",
+      "size": 8124
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_right_01_2_b0.nif",
+      "sha256": "1b4f1aa497464f69895d66f03550d652f361ac172a6ba7b1caafe70a10f9fef8",
+      "size": 32005
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_glove_right_01_2_gnd.nif",
+      "sha256": "0d65c5dcfa26fc52cad93199f73fdb97e28eb85a403504030edcf5a816b51c8e",
+      "size": 8124
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b0.nif",
+      "sha256": "c1eb441454f563ffad1c484541ab02556a2516c450285c6caf490c12c2960745",
+      "size": 3403
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b1.nif",
+      "sha256": "5974713975447d91e6a9881f674e46e0d4e16d15171ac8af5e342c092e735618",
+      "size": 3353
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b2.nif",
+      "sha256": "0c81238ef8d19f0ccdb922c7b57c077658cf31e81818cf0c92de0f8255a676d7",
+      "size": 2878
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b3.nif",
+      "sha256": "2c151fe4915857d1911a4b1db84b878e0e5f96a14171479d456f97a8327a3935",
+      "size": 2134
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b4.nif",
+      "sha256": "1b4bf63357a5be2154988c45f6f8b20e4b495a779a0f19d2ac1e5448fb83e31c",
+      "size": 2713
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b5.nif",
+      "sha256": "2f9f6e930d1ed36a67802580698ccf96c9ddadf75ac087bf4b61f9bd1d3b7e8c",
+      "size": 2614
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b6.nif",
+      "sha256": "46469ad1d666b1a12d3b6c8e37d2d6c4fdf5b511b086fb243039b63af4df77fb",
+      "size": 2827
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_b7.nif",
+      "sha256": "389b05532be32bb7645b6127f9585d1f7d451eaa0a6e56a1b2a66f7a76297c0c",
+      "size": 2695
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_0_gnd.nif",
+      "sha256": "4a6ab7c44af2edf41ade93668f555a408473f12b54b8c9f3d80f46fb4dab7a5a",
+      "size": 2201
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b0.nif",
+      "sha256": "fd8ecb282cb32be361aa873bbd0c8287a51b10c64cf7a982a9f623a98c7c2da9",
+      "size": 3403
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b1.nif",
+      "sha256": "805eefc11526bb497188ec1468e877d3332dd74bcd1c6791aebb6f532b56dee0",
+      "size": 3353
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b2.nif",
+      "sha256": "a0eb0a65df57a26cba9e2ae4bb6bab42847cb2a656238369b7a3b6b025eb4450",
+      "size": 2878
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b3.nif",
+      "sha256": "46e50ab802076761d65aafb9f99afabe610b3f1e176bed9880bd3291ac9cbdd1",
+      "size": 2134
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b4.nif",
+      "sha256": "cd40012d4a036194e4022f983ab0fefc9488b365ceba671d468da6a0b8cc767e",
+      "size": 2713
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b5.nif",
+      "sha256": "b8e883eec62cec8e76f7ec5d67f05cfa233410530b77a65ff05ab548bbc787e4",
+      "size": 2614
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b6.nif",
+      "sha256": "fff8e021edfaa4f542dde69e0163f5e6d44e71721c89a0c23d2dc3cd725e3445",
+      "size": 2827
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_b7.nif",
+      "sha256": "ca3331f59fc043985ac192dadc37e0cc8a530c2bdaa0575998f9b5d2da509c36",
+      "size": 2695
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_1_gnd.nif",
+      "sha256": "8c35705e4eb4d8735d34b07017a37adda0c8f31d6de4c9a1233a968672fcb4a9",
+      "size": 2201
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b0.nif",
+      "sha256": "4d1f06057e1c8a59aa664fa863c226fa38034be6cc23a66961f3d77b0f3c35d4",
+      "size": 3403
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b1.nif",
+      "sha256": "950c377f3ef93df91cd2b795dc0d06691c2591b27b9ba5f68fafa163a5820d0c",
+      "size": 3353
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b2.nif",
+      "sha256": "f35019b717365177c9e8c1b7031be5e129195b14de61f4f27261185d1b9b898c",
+      "size": 2878
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b3.nif",
+      "sha256": "cc46af78d5902a480da3b0780f09b40512043c30c8d4ce016fb29596928a4ae4",
+      "size": 2134
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b4.nif",
+      "sha256": "1c77ef04fce806fa526c8013525623dcf790a037b21e0c2959e413a77a0c56eb",
+      "size": 2713
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b5.nif",
+      "sha256": "96fc4b2ffc65456dc376c0b0d2403bfd48440b1288948f0980dd73f863a7c420",
+      "size": 2614
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b6.nif",
+      "sha256": "ea1200b578ae1724001c6de37dd81eb2ddaa0759b27a469042c5dbfd0c45dae4",
+      "size": 2827
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_b7.nif",
+      "sha256": "7590518dea9e00ef1bd0f5948847e291a44a2cfb3981bff736e9c34fae36a979",
+      "size": 2695
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_pants_01_2_gnd.nif",
+      "sha256": "b688760e2ea52a16333c6e606c2c48dd8e8e93abbd7ecfd72ae142b3691d98b4",
+      "size": 2201
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_robe_01_0_b0.nif",
+      "sha256": "b606d6a2924cb84d142e2e41c532830d848d2031eb433c55d7a38ea3bf561d9e",
+      "size": 65806
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_robe_01_0_gnd.nif",
+      "sha256": "eeda97e4dd31395f0f53df2dc60d6efb8d246ee3baac9c35fa0481677c88b053",
+      "size": 2340
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_robe_01_1_b0.nif",
+      "sha256": "a731683e4c3400d6237fad217f9a4dcb31f08b10b9d1674c01ca3d7a393639fc",
+      "size": 65806
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_robe_01_1_gnd.nif",
+      "sha256": "968fdf6b5912a6fec76c0379b3e142a75958fb4793e98d61c83523b9a99a2460",
+      "size": 2340
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_robe_01_2_b0.nif",
+      "sha256": "6c26f8893a782d82c7631f76d809c5a766848b7905335ae9db882b20bac39d08",
+      "size": 65806
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_robe_01_2_gnd.nif",
+      "sha256": "24c4cddd522bd3941016742af3c6334a45098202b2414d543943814a92fd4881",
+      "size": 2340
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_0_b0.nif",
+      "sha256": "338a719a8899b149dfe10281b713cce93dbaa71f204e7422452f9681a5d75817",
+      "size": 16241
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_0_b1.nif",
+      "sha256": "82244a6714d5d78336b29f2896d89d8c848a30054785a9b2b929e6374383f449",
+      "size": 17326
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_0_b2.nif",
+      "sha256": "d99d56d0518d087dfa6adeac1f5a24d2e11903447a335b256e5b842f49e0116c",
+      "size": 4071
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_0_gnd.nif",
+      "sha256": "7cbc88d3c91d0ed3453fe1048dbc701411a1d0ff5979d6f6b8189f9297defc2a",
+      "size": 2207
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_1_b0.nif",
+      "sha256": "27ad5f66f540f1e00860579ecef561e63e22345066da127ccb35151da0550072",
+      "size": 16241
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_1_b1.nif",
+      "sha256": "5b947c8fcaa1edd1476135f6b467132d36039d391ae320d690efd0286d0fa8be",
+      "size": 17326
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_1_b2.nif",
+      "sha256": "ec06e847f8379060e4ddd8cbfe1a3bb761071e258b19beb63cc4aff1597d2723",
+      "size": 4071
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_1_gnd.nif",
+      "sha256": "9d96dc184d9404df98f5dd93a0ace9457d6ff4b6a23c1c538f3721520c2a5de6",
+      "size": 2207
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_2_b0.nif",
+      "sha256": "7896ff3722695c95e3353bf4c2cc2f2095639f1044777a5b3a0e05f60beeac53",
+      "size": 16241
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_2_b1.nif",
+      "sha256": "df52100320bae6e77e1476f5d08125f14f05f2c89527bc2168df5cf0b9f1a5b5",
+      "size": 17326
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_2_b2.nif",
+      "sha256": "23276d452be12309a1ff5c02bd047d999ef6c642465f3faa3d9303e4a1fb1522",
+      "size": 4071
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shirt_01_2_gnd.nif",
+      "sha256": "9dd768f62186ade43d6572d3d7d36a25c2743aeedadbbc6bede5c6d043c34093",
+      "size": 2207
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shoes_01_0_b0.nif",
+      "sha256": "40c3d4d0dc099d63cf2d6b74006d621298d2c224288c407f04838911bcf9c668",
+      "size": 7491
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shoes_01_0_gnd.nif",
+      "sha256": "b1bfdea3e6a194212e20b5c505e040f6d1bc680c2dd1b117233ee1074e9638ba",
+      "size": 14064
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shoes_01_1_b0.nif",
+      "sha256": "a50b634474c89ad48bd3b0f2aebe4ac2e7582900482ce0731209d8d954581d84",
+      "size": 7491
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shoes_01_1_gnd.nif",
+      "sha256": "63374f32f720827ac3c9ac7f91cd22dee7ac2afa9ff6f0ded6b4218c32416a11",
+      "size": 14064
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shoes_01_2_b0.nif",
+      "sha256": "28ff52ea843c7a9ccc01a52f0a8f9ec4dde07ff28eeda76fc8929488129228ae",
+      "size": 7491
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_shoes_01_2_gnd.nif",
+      "sha256": "e124e0d7bafabe19f23b8d0a303afb8e2e6e02c496e513de51e108956c0d2e13",
+      "size": 14064
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_skirt_01_0_b0.nif",
+      "sha256": "adb077109ce1706ce66410274c1097c9deee257d312411f09b4a9041cb936314",
+      "size": 13519
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_skirt_01_0_gnd.nif",
+      "sha256": "40cb3e41d469c60cd0b27c54f5fe8c9e5014a00cc684f81388c819ddb2bd5e79",
+      "size": 2197
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_skirt_01_1_b0.nif",
+      "sha256": "e5040b58fbeeb6f04d991bd64ca4d598d8da4a17afb4bb8c5b45f139c918d25b",
+      "size": 13519
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_skirt_01_1_gnd.nif",
+      "sha256": "4a9e6526764d974100adc44d1a93e73d8fc122c57d0eb72b7168d41255064844",
+      "size": 2197
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_skirt_01_2_b0.nif",
+      "sha256": "05423ba85ffe2f60f1f33496a7ac73f2d0f299620f60241824863c8b67662b4a",
+      "size": 13519
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_common_skirt_01_2_gnd.nif",
+      "sha256": "5854361c7d039c1416f6b1d02273c1767784d7ffddf936bfcd1492f3857ad12c",
+      "size": 2197
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_0_b0.nif",
+      "sha256": "48bc24fcf4b398b74c1144a5f9425e3e387fe5b6a07d6591fc0e943cce104539",
+      "size": 3567
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_0_b1.nif",
+      "sha256": "0e6e567dd6309ad00a64157b05fecc2cdc626b6a2c9344dc8fd5240cd271a5c2",
+      "size": 2365
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_0_b2.nif",
+      "sha256": "c479ab45aee266b9ee2ccb2633124ef860cdd2efc07a3230ac76642b99dfb227",
+      "size": 2777
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_0_b3.nif",
+      "sha256": "e6ea1edf0d7928998bfbe7b91907a25d0d4ddf797845bccea4938d48d45d0d80",
+      "size": 2377
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_0_gnd.nif",
+      "sha256": "f78484681f96a89d3933119226864e4b133100784b6f9b2eefcb26b5244edab2",
+      "size": 2405
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_1_b0.nif",
+      "sha256": "ee08f1e8462677bb1cae1708077976350eb0c977a8e50a3161beb685fbbbbbcf",
+      "size": 3567
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_1_b1.nif",
+      "sha256": "1b776561374db936a3456668581fe1ef59263f23204eccf1b2465df49b69b6c2",
+      "size": 2365
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_1_b2.nif",
+      "sha256": "42b99605baaf07d5b7d08b1dab223ce7136d3f3457e4db9089c88aefe46a91ce",
+      "size": 2777
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_1_b3.nif",
+      "sha256": "7658f490b660497cffc3259e1cebacfa050743d0538ae3ab2a53038aba99f091",
+      "size": 2377
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_1_gnd.nif",
+      "sha256": "e19774e6763830b9e36b80d14785d9fc86d8e919d086aeb44ddbf1a7f340dc1d",
+      "size": 2405
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_2_b0.nif",
+      "sha256": "d0ef91be562b691bca3b2fd1a9d60a1a946948bf132cb91edaff97c1c00143f4",
+      "size": 3567
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_2_b1.nif",
+      "sha256": "cc08b5324285c40e7840a468ecd53de35b0b75d6b95e88eebaa4679f279e88ca",
+      "size": 2365
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_2_b2.nif",
+      "sha256": "6774eac8eeb12190d68d238b4b81d0015c8b9aab76e73299ef50d7b388ffae27",
+      "size": 2777
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_2_b3.nif",
+      "sha256": "9940751ed6dc6014acd8d1b7c1719597b1635ce4422a72147806cb17ba6df046",
+      "size": 2377
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_pants_01_2_gnd.nif",
+      "sha256": "f4bef887f5303a5a1206babe26238b09475283f64e58b90eeadb0cbdfc88fa09",
+      "size": 2405
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_0_b0.nif",
+      "sha256": "6bb95138a468698ac5bd519d152f2a82b7f440c786948a8057504307daa45e61",
+      "size": 23664
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_0_b1.nif",
+      "sha256": "280e9dfe981cf544454c44cbc76b3791a116c5a8c2ef7163fc24996a8b9784d1",
+      "size": 4166
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_0_b2.nif",
+      "sha256": "5dae1f42368a0bb015c9eb806ebb4555bb48df6cad8b1f92c8cf5dc5c7336d93",
+      "size": 2184
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_0_b3.nif",
+      "sha256": "e265e80c7bcd23bb4aa9f4d2c13dd7722ffd311a150893a3ce0ce83ff19aec8f",
+      "size": 2058
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_0_gnd.nif",
+      "sha256": "a69d9e7ccb9aadc0effe896b94616a5307411f130ef5b8769ad326cca40490b7",
+      "size": 2405
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_1_b0.nif",
+      "sha256": "9058e4113f19b2c464117063ac8c63f6b930df71a26508818ed942b60b0dd116",
+      "size": 23664
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_1_b1.nif",
+      "sha256": "220c280bcc60a20f11ece8047ad8e61eda8123e06da0973f34dcd8059a88bb7d",
+      "size": 4166
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_1_b2.nif",
+      "sha256": "78980a909067aa81c9334bb79e42c01d356949b547c78a4b8f9ecc9dd43ba670",
+      "size": 2184
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_1_b3.nif",
+      "sha256": "333090bd4c54cb4a93cc0c4957aa9b98ebd2ec3404ef953cf81ec165d1af306b",
+      "size": 2058
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_1_gnd.nif",
+      "sha256": "475356690f7a3cfe54f7539ce9d8b285efa1d0830f85fa9d4f70c46f77d25522",
+      "size": 2405
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_2_b0.nif",
+      "sha256": "e19aeaf5ee609bd6b90d5d4b3ee41f0534f992ba83f2d533201a3b383cc2de31",
+      "size": 23664
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_2_b1.nif",
+      "sha256": "44fcbb031036692ed226daf0a12b5b0616f10c0a39db63ba065b49fe8b87c101",
+      "size": 4166
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_2_b2.nif",
+      "sha256": "d28b2e391dbfad3d50bf3b36569e318f3fd8ff3fad0abf06172479149cbfff70",
+      "size": 2184
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_2_b3.nif",
+      "sha256": "bc821431f847452914a5104c51d8b7e0b9ba6ff6e6b3f0a0ac0cfe8791837ac7",
+      "size": 2058
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_expensive_shirt_01_2_gnd.nif",
+      "sha256": "54fc431ddf07f8d5fe4894e3a4e415f9dc28a20c008492f189eb6c75e6e7364a",
+      "size": 2405
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_extravagant_robe_01_0_b0.nif",
+      "sha256": "c0c14ba4be3e4ef6e339e70f75cc5cbe379f312c0967d56bb41ceb6b1cf22ab0",
+      "size": 71804
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_extravagant_robe_01_0_gnd.nif",
+      "sha256": "5e72b502e9c59feafd18a3bf1fb1791e71a79215bed50a043d722dab514a0f1c",
+      "size": 2347
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_extravagant_robe_01_1_b0.nif",
+      "sha256": "5220f9a18ce74eb7fed275d02f3f439305b14b08cda2e593908b7c8886bd0096",
+      "size": 71804
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_extravagant_robe_01_1_gnd.nif",
+      "sha256": "b8f9b2375daee5b1735a99e3e7baa46d99ad79ea90f4ae2ba9775eb84a506e1e",
+      "size": 2347
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_extravagant_robe_01_2_b0.nif",
+      "sha256": "d0da384c147462a5de123aacd4130059eefad35b3f906262bf53f38e1e50e302",
+      "size": 71804
+    },
+    {
+      "name": "Meshes/uglywear/uw_ugly_extravagant_robe_01_2_gnd.nif",
+      "sha256": "652166bda68bdbe71cc59a497ad9401cf9f4fc4156c1206d71bc61dd4e411942",
+      "size": 2347
+    },
+    {
+      "name": "Textures/uw00001xxxxxxxxxx.dds",
+      "sha256": "63f5cdd9f4b900d3d3c9af761be2e78ed46916ccefbe583768c3c7c8c554ef2d",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00002xxxxxxxxxxx.dds",
+      "sha256": "0e3ebeab0d1698c752d811f6a419d5a903944ef2f08605a34f38a032e2102264",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00003xxxxxxxxxx.dds",
+      "sha256": "faff3d1fc2c6e117b575bf9c464f04fddc3719b61d0db4e49dda122385a95382",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00004xxxxxxxxxxx.dds",
+      "sha256": "1804910481e88343a00d2fdb5dcd6f51d867d07718f4147c1091e5a97a9dda4e",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00005xxxxxxxxxx.dds",
+      "sha256": "447e6eb82616a9676c386a54ee6877eb9da8b5d93e589e25ff46c3e0828adad4",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00006xxxxxxxxxxx.dds",
+      "sha256": "4e2aded45faf4f48e0d04353ad9e88404b557c96ed2cce21cce1ca7ed1a06d7d",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00007xxxxxxxxxx.dds",
+      "sha256": "53fb6347e79d8fc0c7326a454b85f9ef8da8f55af24a109b7d88b726057fe8b4",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00008xxxxxxxxx.dds",
+      "sha256": "bc00fb737a77f9ae8e37644e30d8fd5b8965cac06309d1b299eab1817b0d6768",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00009xxxxxxxxxxx.dds",
+      "sha256": "ca658a827db002462676689f70cfc96c190b46a638e05011309030f9696a17ae",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00010xxxxxxxxxx.dds",
+      "sha256": "e920932ebe3fd121d58a969c9ca4446b821a426975134c58eeaa1a5078e6fc8f",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00011xxxxxxxxxx.dds",
+      "sha256": "27f432f77b882170a0ddaf02da83c0805dbd24cce56162b41e8cb9b3b15e969b",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00012xxxxxxxxx.dds",
+      "sha256": "3b3628d6bf0577d4005fc2df364a031232443a19b2f8063ca6e843aa18d847d9",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00013xxxxxxxxxxx.dds",
+      "sha256": "34ddde97f6301d3089ddd6efc2f0400c1a4158a3ff6c19a7b143696194d4210e",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00014xxxxxxxxxx.dds",
+      "sha256": "8e0fd0801749a58db18d78cdc296858da20bc5e8cb25c533b9f044b79e121220",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00015xxxxxxxxxx.dds",
+      "sha256": "e63eaadf43925c1913383b392d7fb47a9935f031c2e61dc779c308e82d81f70d",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00016xxxxxxxxx.dds",
+      "sha256": "59d4eef9e8a313585cb4222a5313823cc0a236d59b091294ff428c6115c78925",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00017xxxxxxxxxxx.dds",
+      "sha256": "e4d3c4c9449615b021cd5acaf0c60a123a078d50f1ce6f08450a597e12ef69b9",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00018xxxxxxxxxx.dds",
+      "sha256": "aeb08c67864619b7c362101f7326b5ca5229dc471f14ae9d7d92c9d5c008e7a7",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00019xxxxxxxxx.dds",
+      "sha256": "be4083c524d550d935183c4b9fa58185ea449bd0da49a96c411a0c01ddcd8664",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00020xxxxxxxxx.dds",
+      "sha256": "8e78c2386e57103c92ea3f425ac2d2c136c5ebb9cf0172c43bdb15f3a37ece0b",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00021xxxxxxxxx.dds",
+      "sha256": "053557ec9fd482d8e476888a7336ef138b2ea25314a86c339585b013047e39d6",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00022xxxxxxxxxxxx.dds",
+      "sha256": "004adef2773ebc17c69cbe771f5a765d5e07a39b3563fc6724c2756344c7313a",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00023xxxxxxxxx.dds",
+      "sha256": "ba57f9f342af9796103d411b1213bd11e7ff5b2f241c7278965ce0c0dc0e2c46",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00024xxxxxxxxxxxx.dds",
+      "sha256": "42a498753aa9e513c5a6fe733f58f424269e143f198f9032bcad555c88420c2b",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00025xxxxxxxxx.dds",
+      "sha256": "cc44aaa5e23a33249f57048dad9af1728dc63e85b604022fd42210698c391f0a",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00026xxxxxxxxxxxx.dds",
+      "sha256": "ce484c01abed64c9b93ca7af2601ca1b52858461eb6fdafbf0025b1bbed3018b",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00027xxxxxxxxx.dds",
+      "sha256": "ab589137cf3c57656cba1a7f0bef02e15857531826611382f17f6c9664f54bdc",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00028xxxxxxxxxx.dds",
+      "sha256": "8a9570ebbc5be9122bc68225192bcb05078f81833ee9586243469ff0ed919d9e",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00029xxxxxxxxxx.dds",
+      "sha256": "7cfdece6d80df20bcdf6172f86d7aaf80354c0c221bcfc2011405efd906ca8fe",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00030xxxxxxxxxx.dds",
+      "sha256": "8b9e36c8edbd7c0ebb163adf5a32da329bd0715b1d4f679e04872a6887f709b1",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00031xxxxxxxxxxxx.dds",
+      "sha256": "9df28107b3fb369e41b77433fa8426a7baeab4526b17a2988b68e893f680f1b3",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00032xxxxxxxxxxxxx.dds",
+      "sha256": "6ca5d21b9b232df7275b895c567243aa65831daebaf3079c5821230f5ec511f4",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00033xxxxxxxxxxxxx.dds",
+      "sha256": "0709148eae161990c6cd318d9cb077b5e0357423e03cb4085b0c757f8aef9f8f",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00034xxxxxxxxxxxx.dds",
+      "sha256": "9df28107b3fb369e41b77433fa8426a7baeab4526b17a2988b68e893f680f1b3",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00035xxxxxxxxxxxxx.dds",
+      "sha256": "6ca5d21b9b232df7275b895c567243aa65831daebaf3079c5821230f5ec511f4",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00036xxxxxxxxxxxxx.dds",
+      "sha256": "0709148eae161990c6cd318d9cb077b5e0357423e03cb4085b0c757f8aef9f8f",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00037xxxxxxxxxxxx.dds",
+      "sha256": "eaf431c2d7d71371a8a5a68a5bcaa09962baa2b19e818392003b53a026b6a5fd",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00038xxxxxxxxxxxxx.dds",
+      "sha256": "52463b0b2cf01c6469e1381d839c8e2e281c717a486da8a86a5976d97ac2d01f",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00039xxxxxxxxxxxxx.dds",
+      "sha256": "5201e8539aad690c5af738112ace5171828e08bda1f3638e3c78c851076c739b",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00040xxxxxxxxxxxx.dds",
+      "sha256": "eaf431c2d7d71371a8a5a68a5bcaa09962baa2b19e818392003b53a026b6a5fd",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00041xxxxxxxxxxxxx.dds",
+      "sha256": "52463b0b2cf01c6469e1381d839c8e2e281c717a486da8a86a5976d97ac2d01f",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00042xxxxxxxxxxxxx.dds",
+      "sha256": "5201e8539aad690c5af738112ace5171828e08bda1f3638e3c78c851076c739b",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00043xxxxxxxxxxxx.dds",
+      "sha256": "4260128df7481a055810d28c22324d9db3c61da3502a0ba0d3c5340d8d69c081",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00044xxxxxxxxxxxxx.dds",
+      "sha256": "f1dddfe816abc1119ec679aaadf04a771cfe565513b164c53fa06900b8014d51",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00045xxxxxxxxxxxxx.dds",
+      "sha256": "d4d2e5378b7d0ad0704825a042ee4d46f67b2363ba6ce02bbd94bbb49ae163a1",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00046xxxxxxxxxxxx.dds",
+      "sha256": "4260128df7481a055810d28c22324d9db3c61da3502a0ba0d3c5340d8d69c081",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00047xxxxxxxxxxxxx.dds",
+      "sha256": "f1dddfe816abc1119ec679aaadf04a771cfe565513b164c53fa06900b8014d51",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00048xxxxxxxxxxxxx.dds",
+      "sha256": "d4d2e5378b7d0ad0704825a042ee4d46f67b2363ba6ce02bbd94bbb49ae163a1",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00049xxxxxxxxxxxx.dds",
+      "sha256": "f9268feccf2b2b740a0aa730be704c5cfa206ed4b7b26dcaf98d428fe800ee1b",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00050xxxxxxxxxxxx.dds",
+      "sha256": "a01dad7391daa71b7e1e85aac977a8c24b802b66f71cec23cd85f8faadffc840",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00051xxxxxxxxxxxx.dds",
+      "sha256": "d98f3a0131fe51cd4079d5926576cfe1ad1fddbda211624b6314bf11fc7a49d5",
+      "size": 824
+    },
+    {
+      "name": "Textures/uw00052xxxxxxxxxxxx.dds",
+      "sha256": "593d70bcde249f74a17537c287a60627769e42bd0462f2e970134842e2d4984b",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00053xxxxxxxxxxxx.dds",
+      "sha256": "8d3e9da08d7628674ec600dbba6554a37db5c60b4f1b1f20fe3e3f894270569c",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00054xxxxxxxxxxxx.dds",
+      "sha256": "50ba6e620294c0c35039ff77674d6a98abb2f51df4679f462b8ca973c165a944",
+      "size": 824
+    },
+    {
+      "name": "Textures/uw00055xxxxxxxxxxxx.dds",
+      "sha256": "3c8cb702ff5381066ee1a575f30cea2738c64fb8793a431f073435d422e078eb",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00056xxxxxxxxxxxx.dds",
+      "sha256": "175c5544461488448385a9ae810935056e741adb52a44d8cf85b403ef528ab75",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00057xxxxxxxxxxxx.dds",
+      "sha256": "ea73ca8380726236c8eda96e7a81ee2357994b22e5d67e2a706898dbb38ffaf1",
+      "size": 824
+    },
+    {
+      "name": "Textures/uw00058xxxxxxxxxxxxxxx.dds",
+      "sha256": "b364a4b77270d604e7db2c8737bdd57517f0ffd4c778b7d19b580cbf50d7ab7f",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00059xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "c9649c2391abc17e68a8ea7e6b28c93804349476acdcc2575362f198a72ab9fa",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00060xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "bb7edac124c97c18e34d860e9dd1133766cd84284b4de65160ed49a5c61af80a",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00061xxxxxxxxxxxxxxx.dds",
+      "sha256": "3ea8e3cf6b1c31cfe69afb903d0abb361293eb3d8b09d1401ac17ad3271c7690",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00062xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "85a652957f3fb241d984de6aab49056f7aa4f4335c41354296eb8c6961eb5e40",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00063xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "0b4ecf8e38555f349cce12d1a1dd5131a5d69de1b53e6533358f8a6ad0333914",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00064xxxxxxxxxxxxxxx.dds",
+      "sha256": "6f5a20a941904ae8bfb3c73c3e6fa3323039ee3dda6bc8fc1d18b91f6a7034dd",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw00065xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "e9afa4b1a0c442cc1c1f4f2f4ffd2bc2dae6adfe40d007112af00c2b33665182",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00066xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "da2235ecfb9b8c767dcdeab7076253e3cf64a2bc22bee6869e8ef8e800485a47",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00067xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "263b1549e77892542a3116dc479f1bc668f83efc537460c1bd008bafc5f9adc4",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00068xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "bfd712e86e65436955c7b53064d295c36777d6c7cb69a0eb9d6e1effe978bbde",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00069xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "e58da6b8ed0e398de52c622974dfd3b9d5d546427683a6395a3d7072bd6bca8e",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00070xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "204feedac60a1c5f628f83248425f615de139741eae724793aed72741fe5d583",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00071xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "b9e4348807538cd8abaf13fddf760d560dae8d8413c93f2a09d2dc354db755c6",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00072xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "b15bb444c6bed30d094c28fed6b15d7f58a30c7f28830364e42522b22d37d147",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00073xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "2180d277e5f873524980b91e48168ab9c8eaeea3c4e2532ff296d2ef85cf6b80",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00074xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "01cfc64d50bac48adfb79c74da62c69822a8ed0d8b581f15897321e81fa076e3",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00075xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "999979bd40624a986c1d4340f409f8fbc5fb896e53a2d18f364182b0e5261b07",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00076xxxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "116cc3ff8485428595c0f703999e6fe66479b72467fe085fc05aed816f17ff02",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00077xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "d3a479afdb841db7a8df8a6a5e76ea4772485a217b40d16870db20f0d74f55aa",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00078xxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "b0e208d2d625bb14d1290e0aab8fe36e3f1163587e125419498fbf7c21333c4c",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00079xxxxxxxxxxxxxxxx.dds",
+      "sha256": "f13107ea42870cc0680e1d72088ce28e6e2ed40d908771b332f47aca08508423",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00080xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "31e088bec446dc4287330d573f1b9c53caa4abaf81864c72e3eb5e40c595433e",
+      "size": 824
+    },
+    {
+      "name": "Textures/uw00081xxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "60253703b9472482b0534e0c36c4173978593cc88c7677f82c9c3786ddbaeb1b",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00082xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "dbd84021bf198f5642aca49d02bd34e8174a75ad8cffd0c39463b23febd15316",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00083xxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "812acb87904add65e18a1dfd83796285f7310841c0630749c1909421943e97e3",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00084xxxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "50f8ff83d5edea775a07aef538afd89fcde30414e458b427d07e8e9e2b70de1c",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00085xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "cfa38153efd08b798c9f828d43bfbbf19f522f6914cf52f4441d7a8450f17927",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00086xxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "b5df30daada098f5d0a413787ad232bf266a5926b7bf3fd974d306f56630df61",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00087xxxxxxxxxxxxxxxx.dds",
+      "sha256": "b8d86281850034953eea5bce290519c56fc256b5ca45a1dd923139826e776bbe",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00088xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "dfbdc3c0b1d78cc6f722a1b5ba81a1a0f7e1f9737331690a400af0ab1ebd83ad",
+      "size": 824
+    },
+    {
+      "name": "Textures/uw00089xxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "cc4c9496689b730d0fd8917b7ac65a247f95e59da9b23ec361a16e963932b375",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00090xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "62317912045946d4a7fd0ca22ab4fe057333a9b2540ca1fd09915dbafe53a125",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00091xxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "46510d4784d88c3d7304dee00959c51c047453dacec86613b9ffe8088f0acd5e",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00092xxxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "bb8ef594cdbdcae45f06c978abe1e5a5a8c40c96d54148b333988e8eae3c276a",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00093xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "85bab96bd12aa57300147f0cf296c4c505c37a3db8a62af44446d1d77692f06a",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw00094xxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "6a69855797563224efcbeeac6dfc46b6c15d8f55ec64348c1945771e67865db9",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00095xxxxxxxxxxxxxxxx.dds",
+      "sha256": "b6852746810b13bc98e32a80c17b3575e1909aed607982cc11605f4d95149d9b",
+      "size": 2872
+    },
+    {
+      "name": "Textures/uw00096xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "3e5674374a967202a58a7d9a9db7a43997371a7e36d3b68d4352d487497b0a16",
+      "size": 824
+    },
+    {
+      "name": "Textures/uw00097xxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "0e13f54e16be00c387d22385ae5c9eb70cc8e8d095d2ed3b2b8ea75e9fc081fe",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw00098xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "f8af6e1cea8f79a104b25162aca6c44d4699575d2eec29f6cf39b951508720a5",
+      "size": 5608
+    },
+    {
+      "name": "Textures/uw00099xxxxxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "1ca5b8a695222a23e4af6e0dba43421665309179b82059578fc811d479d005ef",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw50100xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "cd4fef54987041513f78664c8d606714539ead27bbceff420eb31073bdc67d4c",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw50101xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "861df6f1504700c04f869ee681e63989e88b8260a961782ee3aed8bb74384a99",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw50102xxxxxxxxxxxxxxxxxx.dds",
+      "sha256": "9f87ab0d4162191516073cd39176444b98c94528938872cb7cb19f96e16532df",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw50103xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "aefbbaaa49f0904fa5fe135dc50c1d0573a899e104dfe74c36f505c1918ce7f0",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw50104xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "a2a04680bcd1a743266e773c6ada6dff60842e521535f2971b6fe09a3bb68543",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw50105xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "dc27adc045995f82e4d350c955b1682fb5040b10515778fc65ba28e084a87950",
+      "size": 21992
+    },
+    {
+      "name": "Textures/uw50106xxxxxxxxxxxxxxx.dds",
+      "sha256": "7d6a30426bb0b08a45e4f02947cada584de6f452c579b11b2233a24ba3410bf8",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw50107xxxxxxxxxxxx.dds",
+      "sha256": "373399b652d32a3f94197f9c9e089958650cedbb4115ca3340aba4e790ca1d07",
+      "size": 11064
+    },
+    {
+      "name": "Textures/uw50108xxxxxxxxxxxxxxxxx.dds",
+      "sha256": "9428e354c9e7eecfb73872a6ff163704c08b47292ccc42bbb907537f301ff428",
+      "size": 43832
+    },
+    {
+      "name": "Textures/uw50109xxxxxxxxxxxxxx.dds",
+      "sha256": "240552461ffb4e38d7a15f3acebb6de6a0b2a5a9b615e9a3092ef2175fd8d2a3",
+      "size": 43832
+    },
+    {
+      "name": "Uglywear.esp",
+      "sha256": "b4d42567448838abd4dc6de6296eda263bb61582db2716a82c3c02d6438cbbc6",
+      "size": 29183,
+      "crc32": "0xD93B2502"
+    }
+  ]
 }
