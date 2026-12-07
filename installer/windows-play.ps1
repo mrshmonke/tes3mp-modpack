@@ -1,0 +1,250 @@
+# Morrowind Multiplayer launcher for Windows (installed by windows-setup.ps1).
+# Every time you play: syncs the server's mods and server address from the mod list, then starts TES3MP.
+# Plain PowerShell 5.1, nothing to install.
+
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'   # makes Invoke-WebRequest much faster on PowerShell 5.1
+
+$ManifestUrl = 'https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/manifest.json'
+$Install = Join-Path $env:USERPROFILE 'Games\TES3MP'
+$Mods = Join-Path $Install 'mods'
+$Pack = Join-Path $Mods 'pack'
+$CfgDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\OpenMW'
+$StateFile = Join-Path $Mods '.state-ps.json'
+$LogFile = Join-Path $Install 'launcher-log.txt'
+$Masters = @('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
+$Bsas = @('Morrowind.bsa', 'Tribunal.bsa', 'Bloodmoon.bsa')
+
+function Log($m) {
+    $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $m
+    Write-Host $line
+    try { Add-Content -Path $LogFile -Value $line } catch { }
+}
+
+function CfgPath($p) { return '"' + $p.Replace('&', '&&').Replace('"', '&"') + '"' }
+
+function Sha256($p) { return (Get-FileHash -Algorithm SHA256 -LiteralPath $p).Hash.ToLower() }
+
+function Get-File($url, $dest, $label) {
+    Log "Downloading $label ..."
+    $tmp = "$dest.part"
+    Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $tmp -Headers @{ 'User-Agent' = 'TES3MP-Friend-Setup-PS/1.0' }
+    Move-Item -Force -LiteralPath $tmp -Destination $dest
+}
+
+function Set-IniValues($path, $section, $values) {
+    # Sets key = value inside [section], keeping everything else.
+    $lines = New-Object System.Collections.Generic.List[string]
+    if (Test-Path -LiteralPath $path) { foreach ($l in [IO.File]::ReadAllLines($path)) { $lines.Add($l) } }
+    $done = @{}
+    $cur = $null; $end = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $t = $lines[$i].Trim()
+        if ($t.StartsWith('[') -and $t.EndsWith(']')) { $cur = $t.Substring(1, $t.Length - 2).Trim(); if ($cur -eq $section) { $end = $i + 1 }; continue }
+        if ($cur -ne $section) { continue }
+        if ($t.Length -gt 0) { $end = $i + 1 }
+        $eq = $t.IndexOf('=')
+        if ($eq -lt 0 -or $t.StartsWith('#')) { continue }
+        $k = $t.Substring(0, $eq).Trim()
+        foreach ($key in @($values.Keys)) {
+            if ($key -eq $k) { $lines[$i] = "$key = " + $values[$key]; $done[$key] = $true }
+        }
+    }
+    $missing = @()
+    foreach ($key in @($values.Keys)) { if (-not $done.ContainsKey($key)) { $missing += "$key = " + $values[$key] } }
+    if ($missing.Count -gt 0) {
+        if ($end -ge 0) { $lines.InsertRange($end, [string[]]$missing) }
+        else {
+            if ($lines.Count -gt 0 -and $lines[$lines.Count - 1].Trim().Length -gt 0) { $lines.Add('') }
+            $lines.Add("[$section]"); foreach ($m in $missing) { $lines.Add($m) }
+        }
+    }
+    [IO.File]::WriteAllText($path, ($lines -join "`r`n") + "`r`n", (New-Object Text.UTF8Encoding $false))
+}
+
+function Get-State {
+    if (Test-Path -LiteralPath $StateFile) {
+        try { return (Get-Content -Raw -LiteralPath $StateFile | ConvertFrom-Json) } catch { }
+    }
+    return [pscustomobject]@{ files = [pscustomobject]@{}; dirs = [pscustomobject]@{}; graphics = $null }
+}
+
+function Set-Prop($obj, $name, $value) {
+    if ($obj.PSObject.Properties[$name]) { $obj.$name = $value } else { $obj | Add-Member -NotePropertyName $name -NotePropertyValue $value }
+}
+
+function Save-State($st) {
+    [IO.File]::WriteAllText($StateFile, ($st | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
+}
+
+function Find-DataRoot($dir, $depth) {
+    $names = @('meshes', 'textures', 'icons', 'bookart', 'sound', 'music', 'fonts', 'splash', 'video', 'shaders')
+    $subdirs = @(Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue)
+    $files = @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue)
+    foreach ($d in $subdirs) { if ($names -contains $d.Name.ToLower()) { return $dir } }
+    foreach ($f in $files) { if (@('.esp', '.esm', '.omwaddon', '.bsa') -contains $f.Extension.ToLower()) { return $dir } }
+    if ($depth -ge 3) { return $null }
+    foreach ($d in ($subdirs | Sort-Object Name)) {
+        if ($d.Name.StartsWith('.')) { continue }
+        $r = Find-DataRoot $d.FullName ($depth + 1)
+        if ($r) { return $r }
+    }
+    return $null
+}
+
+function Expand-Mod($archive, $dest) {
+    $fs = [IO.File]::OpenRead($archive); $h = New-Object byte[] 4; [void]$fs.Read($h, 0, 4); $fs.Close()
+    if ($h[0] -eq 0x50 -and $h[1] -eq 0x4B) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $sep = [IO.Path]::DirectorySeparatorChar
+        $root = [IO.Path]::GetFullPath($dest).TrimEnd($sep) + $sep
+        $z = [IO.Compression.ZipFile]::OpenRead($archive)
+        try {
+            foreach ($e in $z.Entries) {
+                $target = [IO.Path]::GetFullPath((Join-Path $dest ($e.FullName.Replace('/', $sep).Replace('\', $sep))))
+                if (-not $target.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                if ($e.FullName.EndsWith('/') -or $e.FullName.EndsWith('\')) { [void](New-Item -ItemType Directory -Force -Path $target); continue }
+                [void](New-Item -ItemType Directory -Force -Path (Split-Path $target))
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $target, $true)
+            }
+        } finally { $z.Dispose() }
+    } elseif ($h[0] -eq 0x37 -and $h[1] -eq 0x7A) {
+        $seven = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $seven) { throw 'This mod is a .7z file. Install 7-Zip from 7-zip.org, then start the game again.' }
+        & $seven x -y "-o$dest" $archive | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "7-Zip couldn't unpack $archive" }
+    } else { throw "Unknown archive type: $archive" }
+}
+
+function Sync-Mods {
+    Log 'Checking for mod updates...'
+    $json = (Invoke-WebRequest -UseBasicParsing -Uri ($ManifestUrl + '?t=' + [DateTime]::UtcNow.Ticks) -Headers @{ 'Cache-Control' = 'no-cache' }).Content
+    $m = $json | ConvertFrom-Json
+    $base = $m.baseUrl
+    if (-not $base) { $base = $ManifestUrl.Substring(0, $ManifestUrl.LastIndexOf('/') + 1) }
+    if (-not $base.EndsWith('/')) { $base += '/' }
+    Log ('Mod list version ' + $m.version)
+
+    # server address (password is never in the public list; the saved one is kept)
+    if ($m.server -and $m.server.address) {
+        $vals = [ordered]@{ destinationAddress = [string]$m.server.address; port = [string]$(if ($m.server.port) { $m.server.port } else { 25565 }) }
+        if ($m.server.PSObject.Properties['password']) { $vals['password'] = [string]$m.server.password }
+        Set-IniValues (Join-Path $Install 'tes3mp-client-default.cfg') 'General' $vals
+        Log ('Server: ' + $m.server.address + ':' + $vals.port)
+    }
+
+    [void](New-Item -ItemType Directory -Force -Path $Pack)
+    $st = Get-State
+
+    # loose files
+    $wanted = @{}
+    foreach ($f in @($m.files)) {
+        if (-not $f) { continue }
+        $rel = ([string]$f.name) -replace '/', '\'
+        if ($rel.Contains('..') -or $rel.Contains(':')) { throw "Unsafe file name: $rel" }
+        $wanted[$rel.ToLower()] = $true
+        $local = Join-Path $Pack $rel
+        if ((Test-Path -LiteralPath $local) -and ((Sha256 $local) -eq $f.sha256.ToLower())) { continue }
+        [void](New-Item -ItemType Directory -Force -Path (Split-Path $local))
+        $url = if ($f.url) { $f.url } else { $base + ((([string]$f.name).Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/') }
+        Get-File $url "$local.dl" $f.name
+        if ((Sha256 "$local.dl") -ne $f.sha256.ToLower()) { Remove-Item -Force "$local.dl"; throw ("Download of " + $f.name + " was damaged. Try again.") }
+        Move-Item -Force -LiteralPath "$local.dl" -Destination $local
+        Set-Prop $st.files $rel.ToLower() $rel
+    }
+    foreach ($p in @($st.files.PSObject.Properties)) {
+        if (-not $wanted.ContainsKey($p.Name)) {
+            Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath (Join-Path $Pack $p.Value)
+            $st.files.PSObject.Properties.Remove($p.Name)
+        }
+    }
+
+    # whole mod folders (zip / 7z)
+    $dirs = @($m.dataDirs | Where-Object { $_ } | Sort-Object { [double]$_.order })
+    $names = @{}
+    foreach ($d in $dirs) {
+        $name = [string]$d.name
+        if ($name -match '[\\/:]' -or $name.StartsWith('.') -or $name -eq 'pack' -or $name -eq 'extras') { throw "Bad folder name in the mod list: $name" }
+        $names[$name.ToLower()] = $true
+        $fp = (@($d.files) | ForEach-Object { $_.name + ':' + $_.sha256 }) -join ','
+        $fp += '|' + ((@($d.subdirs) | Where-Object { $_ }) -join ',')
+        $target = Join-Path $Mods $name
+        $have = $null; if ($st.dirs.PSObject.Properties[$name]) { $have = $st.dirs.$name }
+        if ((Test-Path -LiteralPath $target) -and $have -eq $fp) { continue }
+        Log "Installing mod folder $name (this can take a few minutes the first time)"
+        $staging = "$target.new"
+        if (Test-Path -LiteralPath $staging) { Remove-Item -Recurse -Force -LiteralPath $staging }
+        [void](New-Item -ItemType Directory -Force -Path $staging)
+        foreach ($f in @($d.files)) {
+            $url = if ($f.url) { $f.url } else { $base + ((([string]$f.name).Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/') }
+            $tmp = Join-Path $Mods ('.download-' + [IO.Path]::GetFileName(([string]$f.name).Replace('/', '\')))
+            Get-File $url $tmp ($name + ' (' + [math]::Round($f.size / 1MB) + ' MB)')
+            if ((Sha256 $tmp) -ne $f.sha256.ToLower()) { Remove-Item -Force $tmp; throw ("Download of " + $f.name + " was damaged. Try again.") }
+            $fs = [IO.File]::OpenRead($tmp); $h = New-Object byte[] 2; [void]$fs.Read($h, 0, 2); $fs.Close()
+            if (($h[0] -eq 0x50 -and $h[1] -eq 0x4B) -or ($h[0] -eq 0x37 -and $h[1] -eq 0x7A)) {
+                Log "Unpacking $name ..."
+                Expand-Mod $tmp $staging
+            } else {
+                $dst = Join-Path $staging (([string]$f.name) -replace '/', '\')
+                [void](New-Item -ItemType Directory -Force -Path (Split-Path $dst))
+                Copy-Item -Force -LiteralPath $tmp -Destination $dst
+            }
+            Remove-Item -Force -LiteralPath $tmp
+        }
+        if (-not (Get-ChildItem -LiteralPath $staging -Recurse -File | Select-Object -First 1)) { throw "Mod folder $name came out empty. Try again." }
+        if (Test-Path -LiteralPath $target) { Remove-Item -Recurse -Force -LiteralPath $target }
+        Move-Item -LiteralPath $staging -Destination $target
+        Set-Prop $st.dirs $name $fp
+        Save-State $st
+    }
+    foreach ($p in @($st.dirs.PSObject.Properties)) {
+        if (-not $names.ContainsKey($p.Name.ToLower())) {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -LiteralPath (Join-Path $Mods $p.Name)
+            $st.dirs.PSObject.Properties.Remove($p.Name)
+        }
+    }
+    Save-State $st
+
+    # load order in openmw.cfg
+    $cfg = Join-Path $CfgDir 'openmw.cfg'
+    $prefix = (CfgPath $Mods).TrimEnd('"')
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($l in [IO.File]::ReadAllLines($cfg)) {
+        $k = $l.Split('=')[0].Trim().ToLower()
+        if ($k -eq 'content' -or $k -eq 'fallback-archive' -or $l.StartsWith('# Mods from the server')) { continue }
+        if ($k -eq 'data' -and $l.IndexOf($prefix, [StringComparison]::OrdinalIgnoreCase) -ge 0) { continue }
+        $out.Add($l)
+    }
+    $out.Add('# Mods from the server (managed by play.ps1)')
+    foreach ($d in $dirs) {
+        $dir = Join-Path $Mods $d.name
+        $subs = @($d.subdirs | Where-Object { $_ })
+        if ($subs.Count -gt 0) { foreach ($s in $subs) { $p = Join-Path $dir ($s -replace '/', '\'); if (Test-Path -LiteralPath $p) { $out.Add('data=' + (CfgPath $p)) } } }
+        else { $r = Find-DataRoot $dir 0; if (-not $r) { $r = $dir }; $out.Add('data=' + (CfgPath $r)) }
+    }
+    $out.Add('data=' + (CfgPath $Pack))
+    foreach ($a in ($Bsas + @($m.archives | Where-Object { $_ }))) { $out.Add("fallback-archive=$a") }
+    $seen = @{}
+    foreach ($c in ($Masters + @($m.loadOrder | Where-Object { $_ }))) { if (-not $seen.ContainsKey($c.ToLower())) { $seen[$c.ToLower()] = $true; $out.Add("content=$c") } }
+    [IO.File]::WriteAllText($cfg, ($out -join "`r`n") + "`r`n", (New-Object Text.UTF8Encoding $false))
+    Log 'Mods are up to date.'
+}
+
+$host.UI.RawUI.WindowTitle = 'Morrowind Multiplayer'
+Write-Host ''
+Write-Host '  Morrowind Multiplayer: checking for mod updates. The game starts by itself after this.' -ForegroundColor Yellow
+Write-Host '  (The first time this downloads about 225 MB. Please wait.)' -ForegroundColor Yellow
+Write-Host ''
+$ok = $true
+try { Sync-Mods } catch {
+    $ok = $false
+    Log ('ERROR: ' + $_.Exception.Message)
+    Write-Host ''
+    Write-Host "Couldn't update the mods. If the server's mods changed, it may not let you in." -ForegroundColor Red
+    $a = Read-Host 'Press Enter to play anyway, or type Q and Enter to quit'
+    if ($a -match '^[qQ]') { exit 1 }
+}
+if ($env:MM_NO_START) { exit 0 }
+Log 'Starting the game...'
+Start-Process -FilePath (Join-Path $Install 'tes3mp.exe') -WorkingDirectory $Install
