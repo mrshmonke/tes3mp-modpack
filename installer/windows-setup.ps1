@@ -84,8 +84,13 @@ function Find-Morrowind {
     foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\Bethesda Softworks\Morrowind', 'HKLM:\SOFTWARE\Bethesda Softworks\Morrowind')) {
         try { $p = (Get-ItemProperty $k -ErrorAction Stop).'Installed Path'; if ($p) { $cands.Add($p) } } catch { }
     }
+    # any installer that registered itself (disc, GOG offline installer, etc.)
+    foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall')) {
+        try { Get-ChildItem $k -ErrorAction Stop | ForEach-Object { $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue; if ("$($p.DisplayName)" -match 'Morrowind' -and $p.InstallLocation) { $cands.Add($p.InstallLocation) } } } catch { }
+    }
     foreach ($root in @(${env:ProgramFiles(x86)}, $env:ProgramFiles)) { if ($root) { $cands.Add("$root\Steam\steamapps\common\Morrowind"); $cands.Add("$root\GOG Galaxy\Games\Morrowind"); $cands.Add("$root\Bethesda Softworks\Morrowind") } }
-    foreach ($d in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) { $cands.Add("$($d.Root)GOG Games\Morrowind"); $cands.Add("$($d.Root)SteamLibrary\steamapps\common\Morrowind"); $cands.Add("$($d.Root)Games\Morrowind") }
+    foreach ($d in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) { $cands.Add("$($d.Root)GOG Games\Morrowind"); $cands.Add("$($d.Root)SteamLibrary\steamapps\common\Morrowind"); $cands.Add("$($d.Root)Games\Morrowind"); $cands.Add("$($d.Root)Morrowind"); $cands.Add("$($d.Root)Program Files (x86)\Bethesda Softworks\Morrowind")
+        foreach ($x in @('XboxGames', 'Program Files\ModifiableWindowsApps')) { $xd = "$($d.Root)$x"; if (Test-Path -LiteralPath $xd) { Get-ChildItem -LiteralPath $xd -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Morrowind' } | ForEach-Object { $cands.Add($_.FullName); $cands.Add((Join-Path $_.FullName 'Content')) } } } }
     foreach ($c in $cands) { $n = Resolve-GameDir $c; if ($n) { return $n } }
     return $null
 }
@@ -114,7 +119,8 @@ Say ''
 Say '[1/6] Looking for Morrowind...' Cyan
 $game = Find-Morrowind
 while (-not $game) {
-    Say "Couldn't find Morrowind by itself. A window will open: pick your Morrowind folder (the one with 'Data Files' inside)."
+    Say "Couldn't find Morrowind by itself. That's OK for GOG, disc or copied installs." Yellow
+    Say "A window will open: pick your Morrowind folder (the one with 'Data Files' inside). Picking 'Data Files' itself works too."
     Add-Type -AssemblyName System.Windows.Forms
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
     $dlg.Description = 'Pick your Morrowind folder (it contains "Data Files")'

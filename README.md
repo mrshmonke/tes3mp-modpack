@@ -19,5 +19,5 @@ Open a terminal and paste:
 
     curl -L -o mm-setup.py https://github.com/mrshmonke/tes3mp-modpack/raw/main/installer/Morrowind-Multiplayer-Setup-Linux.py && python3 mm-setup.py
 
-It finds Morrowind (Steam), asks for the server password, installs TES3MP 0.8.1 to ~/Games/TES3MP, and adds
+It finds Morrowind (Steam, GOG, disc or any folder you pick), asks for the server password, installs TES3MP 0.8.1 to ~/Games/TES3MP, and adds
 "Morrowind Multiplayer" to your apps menu. Always start the game from that, so mods and the server address stay current.

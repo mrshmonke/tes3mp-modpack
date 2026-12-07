@@ -10,7 +10,7 @@ What it does:
   * downloads the official TES3MP 0.8.1 Linux build (checksum-checked) to ~/Games/TES3MP
   * fetches the few system libraries the build needs if your Ubuntu doesn't have them
     (from the Ubuntu 24.04 archive, unpacked next to the game: no sudo, nothing system-wide)
-  * finds your Morrowind (Steam, Snap Steam, Flatpak Steam, or a folder you pick)
+  * finds your Morrowind (Steam, GOG/Heroic/Lutris/Bottles, disc under Wine, other drives, or a folder you pick)
   * writes ~/.config/openmw/openmw.cfg and settings.cfg (fullscreen at your screen's resolution)
   * asks for the server password once
   * every time you play: syncs the server's mods and server address from the mod list, then starts the game
@@ -338,16 +338,57 @@ def steam_roots():
     return libs
 
 
+def search_data_files(root, max_depth=7, budget=None):
+    """Find "Data Files" folders that hold Morrowind.esm under root (bounded walk, skips hidden caches)."""
+    hits = []
+    budget = budget if budget is not None else [40000]
+    root = root.rstrip("/") or "/"
+    base = root.count("/")
+    skip = {"proc", "sys", "dev", "node_modules", "__pycache__", "shadercache", "compatdata-cache", "Trash", "windows"}
+    for dirpath, dirnames, filenames in os.walk(root, onerror=lambda e: None, followlinks=False):
+        budget[0] -= 1
+        if budget[0] <= 0:
+            break
+        if os.path.basename(dirpath).lower() == "data files" and any(f.lower() == "morrowind.esm" for f in filenames):
+            hits.append(os.path.dirname(dirpath))
+            dirnames[:] = []
+            continue
+        if dirpath.count("/") - base >= max_depth:
+            dirnames[:] = []
+            continue
+        dirnames[:] = [d for d in dirnames if d not in skip and not (d.startswith(".") and d not in (".wine", ".local", ".var", ".steam", "share", "data", "app"))]
+    return hits
+
+
 def find_morrowind():
+    """Steam, GOG (Heroic/Lutris/Wine), Bottles, disc installs under Wine, and other drives."""
     cands = [os.path.join(lib, "steamapps", "common", "Morrowind") for lib in steam_roots()]
     cands += [os.path.join(HOME, "Games", x) for x in ["Morrowind", "Heroic/Morrowind", "Heroic/The Elder Scrolls III Morrowind GOTY",
                                                        "morrowind/drive_c/GOG Games/Morrowind"]]
     cands += [os.path.join(HOME, "GOG Games", "Morrowind")]
-    seen = []
+    for pfx in [os.path.join(HOME, ".wine")]:
+        cands += [os.path.join(pfx, "drive_c", x) for x in [
+            "GOG Games/Morrowind", "Program Files (x86)/Bethesda Softworks/Morrowind", "Program Files/Bethesda Softworks/Morrowind",
+            "Program Files (x86)/GOG Galaxy/Games/Morrowind", "Program Files (x86)/Steam/steamapps/common/Morrowind"]]
+    # wider, bounded search: launcher folders, Wine prefixes, other drives
+    roots = [os.path.join(HOME, x) for x in [
+        "Games", "GOG Games", ".wine", "Morrowind", ".local/share/lutris", ".local/share/bottles", ".local/share/Heroic",
+        ".config/heroic", ".var/app/com.heroicgameslauncher.hgl", ".var/app/com.usebottles.bottles", ".var/app/net.lutris.Lutris",
+        "Downloads", "Desktop"]]
+    user = os.environ.get("USER") or os.path.basename(HOME)
+    roots += ["/media/" + user, "/run/media/" + user, "/mnt", "/opt", "/games"]
+    budget = [60000]
+    for r in roots:
+        if os.path.isdir(r):
+            cands += search_data_files(r, budget=budget)
+    seen, real = [], set()
     for c in cands:
         n = normalize_game_dir(c)
-        if n and os.path.realpath(n) not in [os.path.realpath(s) for s in seen]:
+        if n and os.path.realpath(n) not in real:
+            real.add(os.path.realpath(n))
             seen.append(n)
+    # prefer folders that have all three masters
+    seen.sort(key=lambda g: -sum(1 for m in MASTERS if find_ci(data_files(g), m)))
     return seen
 
 
@@ -443,20 +484,30 @@ def ensure_libs():
 def setup():
     print("=== Morrowind Multiplayer setup (TES3MP 0.8.1) ===\n")
     # 1) Morrowind
-    found = find_morrowind()
-    game = found[0] if found else None
+    log("Looking for Morrowind (Steam, GOG, disc, Wine, other drives)...")
+    found = [] if os.environ.get("MM_FORCE_PICK") else find_morrowind()
+    game = None
+    if len(found) == 1:
+        game = found[0]
+    elif len(found) > 1:
+        i = choose("Found more than one Morrowind. Which one?", found + ["None of these, let me pick the folder"])
+        game = found[i] if i is not None and i < len(found) else None
     if game:
         log("Found Morrowind: " + game)
     else:
-        info("Couldn't find Morrowind automatically.\nPick the Morrowind folder (the one that contains \"Data Files\").")
+        info("Couldn't find Morrowind automatically. That's fine for GOG, disc or other copies.\n\n"
+             "Next, pick the Morrowind folder: the one that contains a folder called \"Data Files\" "
+             "(you can also pick \"Data Files\" itself).\n\n"
+             "Common places: GOG/Heroic: ~/Games/Heroic/...  Wine/disc: ~/.wine/drive_c/Program Files (x86)/Bethesda Softworks/Morrowind\n"
+             "Copied from a Windows PC: wherever you put the folder.")
     while not game:
         p = pick_folder("Pick your Morrowind folder (it contains \"Data Files\")")
         if p is None:
-            error("Setup needs your own copy of Morrowind (with Tribunal and Bloodmoon). Install it in Steam first, start it once, then run setup again.")
+            error("Setup needs your own copy of Morrowind (with Tribunal and Bloodmoon), from Steam, GOG, or disc. Install it, then run setup again.")
             return 1
         game = normalize_game_dir(p)
         if not game:
-            error("That folder doesn't contain \"Data Files/Morrowind.esm\". Try again.")
+            error("That folder doesn't contain \"Data Files/Morrowind.esm\". Try again.\n(Tip: in the picker, press Ctrl+H to show hidden folders like .wine)")
     df = data_files(game)
     miss = [f for f in MASTERS + ARCHIVES if not find_ci(df, f)]
     if miss:
