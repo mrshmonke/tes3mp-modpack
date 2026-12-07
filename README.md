@@ -4,6 +4,8 @@ Client plugins for a private TES3MP server. Players' launchers sync from `manife
 (file hashes + load order) before starting the game. Nothing to do by hand.
 
 ## Windows installer (recommended: no download to unblock)
+Step-by-step guide with troubleshooting: [WINDOWS-GUIDE.md](WINDOWS-GUIDE.md)
+
 1. Click Start, type `PowerShell`, and open **Windows PowerShell**.
 2. Paste this line and press Enter:
 
