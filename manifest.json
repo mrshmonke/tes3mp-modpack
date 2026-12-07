@@ -18,5 +18,9 @@
         }
       ]
     }
-  ]
+  ],
+  "server": {
+    "address": "mcgraw-sears.tun.ply.gg",
+    "port": 44277
+  }
 }
