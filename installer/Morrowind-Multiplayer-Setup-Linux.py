@@ -31,18 +31,141 @@ TES3MP_URL = ("https://github.com/TES3MP/TES3MP/releases/download/tes3mp-0.8.1/"
               "tes3mp-GNU+Linux-x86_64-release-0.8.1-68954091c5-6da3fdea59.tar.gz")
 TES3MP_SHA256 = "3f033c3d42054ad5ce469664e7d3c513199e18a3fccf88751be3635d13dfc242"
 
-# Qt5 & friends from Ubuntu 24.04, only fetched if the system lacks them (newer Ubuntus dropped some).
-U = "https://archive.ubuntu.com/ubuntu/pool/"
-EXTRA_DEBS = [
-    (U + "universe/q/qtbase-opensource-src/libqt5core5t64_5.15.13%2bdfsg-1ubuntu1_amd64.deb", "78ab7d65714b6953735ad64a86a34299a1f968d16dfaef6c6616e2a3686f448943bb197a46a753c7e356d9547a72c81848b43ff9c7489c86d6b91ebf1016b695"),
-    (U + "universe/q/qtbase-opensource-src/libqt5gui5t64_5.15.13%2bdfsg-1ubuntu1_amd64.deb", "3c30a42e1890f17db230762abff4c17961e094fa4c04e6f0aa102cc0d2c5f0090a169704352a5a658d26e524ad50c362e54bd3df02fc8f4c1db87e4334573eb0"),
-    (U + "universe/q/qtbase-opensource-src/libqt5widgets5t64_5.15.13%2bdfsg-1ubuntu1_amd64.deb", "21b8c0579309d1685a6f3b6a94ff4c179793422fe154ee3fabd13d2d47400c64484fa9eec659eb946e9c987a43f7bd3bc19e02259cf3db0f8ec9183f060a5756"),
-    (U + "main/i/icu/libicu74_74.2-1ubuntu3.2_amd64.deb", "20ec786fec774d737ff8d70944666c6481ba804ee7305abd44ce5467d91108dfa9f6187e0c15287419d7f957e03b89cd025d59554b9840bd13e1eee436eea6d8"),
-    (U + "universe/d/double-conversion/libdouble-conversion3_3.3.0-1build1_amd64.deb", "634bd188a2e3547d9d326ce4312550b696c0b7f72131e5cddec09dd5008de3e90dea81048f9bf354eae53e9411bca18b37e609308100af3e263e940893b2bca5"),
-    (U + "universe/m/md4c/libmd4c0_0.4.8-1build1_amd64.deb", "4b42ad033d7149f56753a0d783c8c305b05d978e578c70d0ef5101bb24ddf0f24739e6732a174553eafe944a2cf7b81e0f5eb86df20c9d56b5cc0403f9e394b4"),
-    (U + "main/p/pcre2/libpcre2-16-0_10.42-4ubuntu2.2_amd64.deb", "35f4cd8181b95d9158e16006b52f88d05e6c5ef6b4d37271cc4d845ef8f4f26114af476b5eb141bb0fa73280c7fe9496e690037fe437c7d11b0cf144ca7dd448"),
-    (U + "universe/libb/libb2/libb2-1_0.98.1-1.1build1_amd64.deb", "9df6a50dc6643c9f85fb6c07b62719d1a327e702a88fbfff8600dc661f4a911dcd06c8f98cad6d1edf73a87688409f4e2ad057f7e0bc3221805ad8f39b18142e"),
-]
+# Libraries from Ubuntu 24.04, fetched only for what the system lacks (newer distros dropped some).
+U = "https://archive.ubuntu.com/ubuntu/"
+# soname -> Ubuntu 24.04 (noble release pocket, never removed) package that provides it
+SONAME_DEBS = {
+    "libasound.so.2": "libasound2t64_1.2.11-1build2_amd64.deb",
+    "libcairo.so.2": "libcairo2_1.18.0-3build1_amd64.deb",
+    "libfontconfig.so.1": "libfontconfig1_2.15.0-1.1ubuntu2_amd64.deb",
+    "libfreetype.so.6": "libfreetype6_2.13.2+dfsg-1build3_amd64.deb",
+    "libatomic.so.1": "libatomic1_14-20240412-0ubuntu1_amd64.deb",
+    "libglib-2.0.so.0": "libglib2.0-0t64_2.80.0-6ubuntu1_amd64.deb",
+    "libgobject-2.0.so.0": "libglib2.0-0t64_2.80.0-6ubuntu1_amd64.deb",
+    "libgnutls.so.30": "libgnutls30t64_3.8.3-1.1ubuntu3_amd64.deb",
+    "libicudata.so.74": "libicu74_74.2-1ubuntu3_amd64.deb",
+    "libicui18n.so.74": "libicu74_74.2-1ubuntu3_amd64.deb",
+    "libicuuc.so.74": "libicu74_74.2-1ubuntu3_amd64.deb",
+    "libgssapi_krb5.so.2": "libgssapi-krb5-2_1.20.1-6ubuntu2_amd64.deb",
+    "libmp3lame.so.0": "libmp3lame0_3.100-6build1_amd64.deb",
+    "liblz4.so.1": "liblz4-1_1.9.4-1build1_amd64.deb",
+    "libbsd.so.0": "libbsd0_0.12.1-1build1_amd64.deb",
+    "libdrm.so.2": "libdrm2_2.4.120-2build1_amd64.deb",
+    "libgcrypt.so.20": "libgcrypt20_1.10.3-2build1_amd64.deb",
+    "librsvg-2.so.2": "librsvg2-2_2.58.0+dfsg-1build1_amd64.deb",
+    "libtheoradec.so.1": "libtheora0_1.1.1+dfsg.1-16.1build3_amd64.deb",
+    "libtheoraenc.so.1": "libtheora0_1.1.1+dfsg.1-16.1build3_amd64.deb",
+    "libvdpau.so.1": "libvdpau1_1.5-2build1_amd64.deb",
+    "libvorbis.so.0": "libvorbis0a_1.3.7-1build3_amd64.deb",
+    "libvorbisenc.so.2": "libvorbisenc2_1.3.7-1build3_amd64.deb",
+    "libwebpmux.so.3": "libwebpmux3_1.3.2-0.4build3_amd64.deb",
+    "libXcursor.so.1": "libxcursor1_1.2.1-1build1_amd64.deb",
+    "libXext.so.6": "libxext6_1.3.4-1build2_amd64.deb",
+    "libXi.so.6": "libxi6_1.8.1-1build1_amd64.deb",
+    "libXinerama.so.1": "libxinerama1_1.1.4-3build1_amd64.deb",
+    "libxkbcommon.so.0": "libxkbcommon0_1.6.0-1build1_amd64.deb",
+    "libxml2.so.2": "libxml2_2.9.14+dfsg-1.3ubuntu3_amd64.deb",
+    "libXrandr.so.2": "libxrandr2_1.5.2-2build1_amd64.deb",
+    "libXss.so.1": "libxss1_1.2.3-1build3_amd64.deb",
+    "libXxf86vm.so.1": "libxxf86vm1_1.1.4-1build4_amd64.deb",
+    "libnuma.so.1": "libnuma1_2.0.18-1build1_amd64.deb",
+    "libopenjp2.so.7": "libopenjp2-7_2.5.0-2build3_amd64.deb",
+    "libopus.so.0": "libopus0_1.4-1build1_amd64.deb",
+    "libpcre2-16.so.0": "libpcre2-16-0_10.42-4ubuntu2_amd64.deb",
+    "libpulse-simple.so.0": "libpulse0_16.1+dfsg1-2ubuntu10_amd64.deb",
+    "libpulse.so.0": "libpulse0_16.1+dfsg1-2ubuntu10_amd64.deb",
+    "libsnappy.so.1": "libsnappy1v5_1.1.10-1build1_amd64.deb",
+    "libspeex.so.1": "libspeex1_1.2.1-2ubuntu2_amd64.deb",
+    "libtwolame.so.0": "libtwolame0_0.4.0-2build3_amd64.deb",
+    "libwavpack.so.1": "libwavpack1_5.6.0-1build1_amd64.deb",
+    "libwayland-client.so.0": "libwayland-client0_1.22.0-2.1build1_amd64.deb",
+    "libwayland-cursor.so.0": "libwayland-cursor0_1.22.0-2.1build1_amd64.deb",
+    "libwayland-egl.so.1": "libwayland-egl1_1.22.0-2.1build1_amd64.deb",
+    "liblzma.so.5": "liblzma5_5.6.1+really5.4.5-1_amd64.deb",
+    "libz.so.1": "zlib1g_1.3.dfsg-3.1ubuntu2_amd64.deb",
+    "libchromaprint.so.1": "libchromaprint1_1.5.1-5_amd64.deb",
+    "libdouble-conversion.so.3": "libdouble-conversion3_3.3.0-1build1_amd64.deb",
+    "libgme.so.0": "libgme0_0.6.3-7build1_amd64.deb",
+    "libb2.so.1": "libb2-1_0.98.1-1.1build1_amd64.deb",
+    "libbluray.so.2": "libbluray2_1.3.4-1build1_amd64.deb",
+    "libgsm.so.1": "libgsm1_1.0.22-1build1_amd64.deb",
+    "libopenmpt.so.0": "libopenmpt0t64_0.7.3-1.1build3_amd64.deb",
+    "libsoxr.so.0": "libsoxr0_0.1.3-4build3_amd64.deb",
+    "libudfread.so.0": "libudfread0_1.1.2-1build1_amd64.deb",
+    "libva-drm.so.2": "libva-drm2_2.20.0-2build1_amd64.deb",
+    "libva-x11.so.2": "libva-x11-2_2.20.0-2build1_amd64.deb",
+    "libva.so.2": "libva2_2.20.0-2build1_amd64.deb",
+    "libmd4c.so.0": "libmd4c0_0.4.8-1build1_amd64.deb",
+    "libQt5Core.so.5": "libqt5core5t64_5.15.13+dfsg-1ubuntu1_amd64.deb",
+    "libQt5Gui.so.5": "libqt5gui5t64_5.15.13+dfsg-1ubuntu1_amd64.deb",
+    "libQt5Widgets.so.5": "libqt5widgets5t64_5.15.13+dfsg-1ubuntu1_amd64.deb",
+    "libxvidcore.so.4": "libxvidcore4_1.3.7-1build1_amd64.deb",
+    "libzvbi.so.0": "libzvbi0t64_0.2.42-2_amd64.deb",
+}
+DEB_INFO = {
+    "libasound2t64_1.2.11-1build2_amd64.deb": ("pool/main/a/alsa-lib/libasound2t64_1.2.11-1build2_amd64.deb", "63026f6090af3dff1de8228830cb82a1abdc8bdac65704ae517bcd1f1332f6da9049f97042e36b69a05092ff12acafb08f6888539d333a2277cb33660d114182"),
+    "libcairo2_1.18.0-3build1_amd64.deb": ("pool/main/c/cairo/libcairo2_1.18.0-3build1_amd64.deb", "0eb958a6d8342b0d5779bc45bdce8a982810bd722dc85d93b05f09dd668d5a53be5b60b7140e062868fd55cc205dbe62d8d1ed6aa6fb330b80e5fa438fe32542"),
+    "libfontconfig1_2.15.0-1.1ubuntu2_amd64.deb": ("pool/main/f/fontconfig/libfontconfig1_2.15.0-1.1ubuntu2_amd64.deb", "b3e85fc48a721948a4d81f5faec2faa36d29ffad8b32fa0451dadc4b49bae52dd0db4677160dd0a9d88b3e4961f3ba536917c155b603cb40fae6c9edb755c4d4"),
+    "libfreetype6_2.13.2+dfsg-1build3_amd64.deb": ("pool/main/f/freetype/libfreetype6_2.13.2+dfsg-1build3_amd64.deb", "08d3c7dd8f511de4d6f4fd61040b0cb490033fde40e1f500f0de047e3189f9da756a9e9f38f5e43f21069b5f5465103b9db4c3a0df94ac79c3d61ef4ba2fa477"),
+    "libatomic1_14-20240412-0ubuntu1_amd64.deb": ("pool/main/g/gcc-14/libatomic1_14-20240412-0ubuntu1_amd64.deb", "45888af659830ee4dc56e3e17a25f2893348d160f99a3c441f7be05093771af9b55ad638a85bd399923486f7f0ad9beeb3d844db07647be752debe6363b76360"),
+    "libglib2.0-0t64_2.80.0-6ubuntu1_amd64.deb": ("pool/main/g/glib2.0/libglib2.0-0t64_2.80.0-6ubuntu1_amd64.deb", "0a1e829d18b837235e81b174f8c89590821d3dd30ca96121f2b2fd537adcd8c56af2173c34268b8fbdf0a41337efb114670d84a56330f74c72d84524242bc7de"),
+    "libgnutls30t64_3.8.3-1.1ubuntu3_amd64.deb": ("pool/main/g/gnutls28/libgnutls30t64_3.8.3-1.1ubuntu3_amd64.deb", "c6d51c124bcf86d1b2dac66cb1ba0b2fbb4fb985696e7b5d636960d35efad55078e80e296dad377f7bee0fdb2a039c7a1cbeb7bdcfcf91d206a0b5fc26131275"),
+    "libicu74_74.2-1ubuntu3_amd64.deb": ("pool/main/i/icu/libicu74_74.2-1ubuntu3_amd64.deb", "6f8cc8bde9b4db3f757c60db9927d437e8e6e535f84102dd66f7f6129040d6375c2fa8b7ce93689b32cc96bd7c3e0ac85b5b38406ac7442ab3237a30842c730d"),
+    "libgssapi-krb5-2_1.20.1-6ubuntu2_amd64.deb": ("pool/main/k/krb5/libgssapi-krb5-2_1.20.1-6ubuntu2_amd64.deb", "b87dabf06fd55fc559867fcde584d4dc6f26a3e886618616de6950b7f7b7d3ef2f22a7aa534cf3afb047f6836d55da1c2fcd8b948fa890f589d4de7c3524d155"),
+    "libmp3lame0_3.100-6build1_amd64.deb": ("pool/main/l/lame/libmp3lame0_3.100-6build1_amd64.deb", "646d4431bcaad7653263dc5313c8a93d79f6285fefebfbc3478056489109d4b862cb27e63f8a7526a69c3a0fe2af1a9224a36a7d51d4de338898e7a5e3e386b0"),
+    "liblz4-1_1.9.4-1build1_amd64.deb": ("pool/main/l/lz4/liblz4-1_1.9.4-1build1_amd64.deb", "073f5f9926a664233147391e6bfa2fc5189eb208efbb11690a50d22635b6d1a36e5f37fbfa826585c241a6b2436492154e4baee1f6f628570cdaefb0b5a61d3d"),
+    "libbsd0_0.12.1-1build1_amd64.deb": ("pool/main/libb/libbsd/libbsd0_0.12.1-1build1_amd64.deb", "233a877ace69d3cfc42e1fd566c87df429d586722ce81cdbef0a69edaa39cced07bd40e7fdee0d23f88dc4b1a9289b13dd2e1ab62c83b2deb3028c6a81778647"),
+    "libdrm2_2.4.120-2build1_amd64.deb": ("pool/main/libd/libdrm/libdrm2_2.4.120-2build1_amd64.deb", "3ec9cd03b88d00c6a4da09f9ab7193b59d09965e0c45ef96af41a3f17cd78e17b99aa6f2dd56d2b222b970c84d7fc665f66913a5782080507373c1f2443dcb02"),
+    "libgcrypt20_1.10.3-2build1_amd64.deb": ("pool/main/libg/libgcrypt20/libgcrypt20_1.10.3-2build1_amd64.deb", "925c04be3fab1b8e205178bd7580f89f8e8a158545c2f36fbcd022b237356a877567947262d3f30bac741188e323cfde76f83b1dda3ca6cf3a40640c4113c50b"),
+    "librsvg2-2_2.58.0+dfsg-1build1_amd64.deb": ("pool/main/libr/librsvg/librsvg2-2_2.58.0+dfsg-1build1_amd64.deb", "9b82ebe8affef229f1778aa9dd55ee8d172f50d30ad010a6e7e367214d23a35b3f13af95c3e19d104acd646882567f1c9a088d10ba53bb49ae185a04d28623e5"),
+    "libtheora0_1.1.1+dfsg.1-16.1build3_amd64.deb": ("pool/main/libt/libtheora/libtheora0_1.1.1+dfsg.1-16.1build3_amd64.deb", "ed71b019459d99b5c896212e606ed3cd1b047ee09002d235509dfd7541b1efb5cc43680cf2ec1efbffd6ba32571e9cd76eb13ce3d1fb0f98933a6a1ea34695d6"),
+    "libvdpau1_1.5-2build1_amd64.deb": ("pool/main/libv/libvdpau/libvdpau1_1.5-2build1_amd64.deb", "7c72ed47ebce0c362fae8439fe469a79c7d3efe530742487b7bdf611c21fd9c1eedbd07c3a3767868990f3e877fc297a8825bd3fea8e4157c10c21a522d0b945"),
+    "libvorbis0a_1.3.7-1build3_amd64.deb": ("pool/main/libv/libvorbis/libvorbis0a_1.3.7-1build3_amd64.deb", "f687c417ababe4a48527e84b34f7058d95311df904624ee87473f7aa241ca74312b1cd3aad7149d4dcf0d25b134d579ea40a2c2e73587731f41fcc511e54f097"),
+    "libvorbisenc2_1.3.7-1build3_amd64.deb": ("pool/main/libv/libvorbis/libvorbisenc2_1.3.7-1build3_amd64.deb", "fd8cb2f3f6b27628c515f6ed52659db8f01524c693b920dc0b159f80b009a7c20c2440210e6ee9a4333540aa841837dcc427eebee4de9c6afc31093d3c8ed7a8"),
+    "libwebpmux3_1.3.2-0.4build3_amd64.deb": ("pool/main/libw/libwebp/libwebpmux3_1.3.2-0.4build3_amd64.deb", "470eac7b5720e6c220f0044af768c347e2886cf33e16889a7fa132aa3b54625138fda33dd220e02b2297afb9ff0fb6e2a1905d554d06851641490b089d71e738"),
+    "libxcursor1_1.2.1-1build1_amd64.deb": ("pool/main/libx/libxcursor/libxcursor1_1.2.1-1build1_amd64.deb", "003282424be2d94f5a2790b992921b784abdf0c255963b4114bc0be0d3a991d0fc3d93ef662c5643d12458e46ad112a8609d2b77e02f473df638dde50eae8410"),
+    "libxext6_1.3.4-1build2_amd64.deb": ("pool/main/libx/libxext/libxext6_1.3.4-1build2_amd64.deb", "3a01a7711f294d32d338eafb12c1e4c886e5f7496fbadd67bfc562f48e95fbe5b2a12e2df31a92e6800a977c2f841cfc354e800bcd4762c929c22c92c69cb4af"),
+    "libxi6_1.8.1-1build1_amd64.deb": ("pool/main/libx/libxi/libxi6_1.8.1-1build1_amd64.deb", "40c9f1d2d6f43f10cb60d0225eb9212e2eea97595f5fd069170093a7a022e8300033703afbfa2cfaed4cab845d478ceb3bbc1acbb8a0446eaecb50b39eae9e32"),
+    "libxinerama1_1.1.4-3build1_amd64.deb": ("pool/main/libx/libxinerama/libxinerama1_1.1.4-3build1_amd64.deb", "1d8156a14dee65736c76e3815a2520f27882d5efdc8c31fe5085291beb87c63a1882b8d312889a6a85dcdd4ffeb5869d0e30b8f12178c4a2748c4b7950b46960"),
+    "libxkbcommon0_1.6.0-1build1_amd64.deb": ("pool/main/libx/libxkbcommon/libxkbcommon0_1.6.0-1build1_amd64.deb", "12e5f6db0cfea4454f49c9fa807a5dbb5d20b1896c9e745c97601fac17b6a47ce73fe0f0d7749d5577ecb5263e59fb6d22a4baabb81f0e577b0dc0e950c74834"),
+    "libxml2_2.9.14+dfsg-1.3ubuntu3_amd64.deb": ("pool/main/libx/libxml2/libxml2_2.9.14+dfsg-1.3ubuntu3_amd64.deb", "3bcef2a2371a276fc3c5cb087f47185c2282ca7df2ef509893d735edd0319ae66039eab9bfe5f19ea97232e0372b6e5bff0f713ed2c42a558d2cb71be3ab3002"),
+    "libxrandr2_1.5.2-2build1_amd64.deb": ("pool/main/libx/libxrandr/libxrandr2_1.5.2-2build1_amd64.deb", "b41f7ac604cf2e29682d48a23d11be84a5406beda7e4bd538bad9ad10153e86aa18fc7561dc9d18e2f92844eaaf92d0fe2577fc4a9cb86f73bfc659615e58c59"),
+    "libxss1_1.2.3-1build3_amd64.deb": ("pool/main/libx/libxss/libxss1_1.2.3-1build3_amd64.deb", "1483cb1717bfb2ae7dc20b109cd22af52cc743530b34ff7fc7bff8cefd2f4b3ceee2ec2c292c7d0fe47b5388663f175d9ca27662af9703dd1ab7941234a6b1da"),
+    "libxxf86vm1_1.1.4-1build4_amd64.deb": ("pool/main/libx/libxxf86vm/libxxf86vm1_1.1.4-1build4_amd64.deb", "a6b84e7733fcff81cce8a113ed4561f30ed764f78a79b1c7dfcc3b89b3d8010b9ee0cdc82ea73a74afe94fc63e95d5d37b8ef607e991bb0e4de6283ad07c18d3"),
+    "libnuma1_2.0.18-1build1_amd64.deb": ("pool/main/n/numactl/libnuma1_2.0.18-1build1_amd64.deb", "9079b71736eab91c6462b633b925a80f0cb8a0925eeba979946620fe9cef6754ec97e35f464a765c042ceee32cac1b36ed9cca946caffc30197d69121da5f09a"),
+    "libopenjp2-7_2.5.0-2build3_amd64.deb": ("pool/main/o/openjpeg2/libopenjp2-7_2.5.0-2build3_amd64.deb", "ff645440c5ed60e9b4babe53338afb4f429badbb31d8b2d209437128e5955908de1540b3d0856619bb1a009b39fe262f9730c74f6de8fab50225606035fac3fc"),
+    "libopus0_1.4-1build1_amd64.deb": ("pool/main/o/opus/libopus0_1.4-1build1_amd64.deb", "d269c0b2cd9c34db4c2ce3c3767618771950420c8e01a7db802dd410820ccaeeed6032d3e2f5190feb61a89a40539125fd8a888445dd2a7da7a411388f42909b"),
+    "libpcre2-16-0_10.42-4ubuntu2_amd64.deb": ("pool/main/p/pcre2/libpcre2-16-0_10.42-4ubuntu2_amd64.deb", "c258e82d17ebb8f10ba2d94e49be0814496fa56019ef7d3d8ab8fa0f7809618c67b77b19c18c13bfa5abe1c14f74750b76df38c5fdbc70add8dea5ed037f3ca4"),
+    "libpulse0_16.1+dfsg1-2ubuntu10_amd64.deb": ("pool/main/p/pulseaudio/libpulse0_16.1+dfsg1-2ubuntu10_amd64.deb", "e47647766877e46ec7ee5e06e00745a6add8dbeb48bbf8195a591a15ee5d78d8b79956c25208a8c999aaaff023381d9fa5f682034c6242d57c331e7898774321"),
+    "libsnappy1v5_1.1.10-1build1_amd64.deb": ("pool/main/s/snappy/libsnappy1v5_1.1.10-1build1_amd64.deb", "fba7984cb12b0412391eb96d6c3fc3017d4a534a3d55f2eea3954e50fc2ad014f10c5bf27dcda4ce7a3738ff2d3e9b332a7581729ac386729b3f2b291a462651"),
+    "libspeex1_1.2.1-2ubuntu2_amd64.deb": ("pool/main/s/speex/libspeex1_1.2.1-2ubuntu2_amd64.deb", "38608e6544f78ea7df2d3232e77aca27d32bed4f03313bf326cb7535227364878dbca6c45f6925f5fb5fd9654f35ca281d6f6fe79ad9ff4a8d156e655108d258"),
+    "libtwolame0_0.4.0-2build3_amd64.deb": ("pool/main/t/twolame/libtwolame0_0.4.0-2build3_amd64.deb", "73b67a5d35c95b56dbd6caf756956c51529dfeb6783abf65de6accceed801ee9576367d153420c006b16883a27c08089b77a7d525dc04a7b9b8ea2c5b102e8c4"),
+    "libwavpack1_5.6.0-1build1_amd64.deb": ("pool/main/w/wavpack/libwavpack1_5.6.0-1build1_amd64.deb", "975a243fcd6c6ac4d38ea742831debbce27121943db73f402a855fca25b36c0f3a5248ec67133291c9cecc8c14beca2de9af82f0793d4b9004b4cfba0b620958"),
+    "libwayland-client0_1.22.0-2.1build1_amd64.deb": ("pool/main/w/wayland/libwayland-client0_1.22.0-2.1build1_amd64.deb", "b4646c67e48e8a4663f97a8a2b74941fd2905789eeb9b06e699a74b203c65bf142345a157648e46fd1c5efdc9b5c44103ba451b4f181a97b863a26427454839e"),
+    "libwayland-cursor0_1.22.0-2.1build1_amd64.deb": ("pool/main/w/wayland/libwayland-cursor0_1.22.0-2.1build1_amd64.deb", "8c017a188cbf9379ba86722ee06eb32a48f04c64b45036564af16d4f505934a85a4a055e10accb3d2d81b2b8e5c808944bf9f5306f42d6e2247ba89c8f8715d0"),
+    "libwayland-egl1_1.22.0-2.1build1_amd64.deb": ("pool/main/w/wayland/libwayland-egl1_1.22.0-2.1build1_amd64.deb", "8ba7c1c86556e2ad768b1baf6cc7cffb6f9afbd1effe95a66be4a4edf3d56bcf386155d180cdc145948ee988ecb696f417bd9e759fd79484a4aa91715f4e7a04"),
+    "liblzma5_5.6.1+really5.4.5-1_amd64.deb": ("pool/main/x/xz-utils/liblzma5_5.6.1+really5.4.5-1_amd64.deb", "457781041ab9605c60ee7982a04ed11c1bfc51a47ffea1f7fe11819ccce83c4e4c0613ec98095c47ddf938bb1f278c2917a88d8c1f894dafd3da4c79017bfc52"),
+    "zlib1g_1.3.dfsg-3.1ubuntu2_amd64.deb": ("pool/main/z/zlib/zlib1g_1.3.dfsg-3.1ubuntu2_amd64.deb", "367189ce7e2fb0b6a461d7d808574df134e3ba735403ce246a418a6d0d7b93a2451d32aa4127efcec26f9cb4f549d6aa944367ada6ce6f0e4235a48fc74d6a8e"),
+    "libchromaprint1_1.5.1-5_amd64.deb": ("pool/universe/c/chromaprint/libchromaprint1_1.5.1-5_amd64.deb", "9c8908fcc11917ed199901f789461b4f97ccaa246742f7ab3fe39103685e7ba1c0c12d25f65188c2b675a0d89d58a3f27a77aa60c330964c6abc5d2870ff870b"),
+    "libdouble-conversion3_3.3.0-1build1_amd64.deb": ("pool/universe/d/double-conversion/libdouble-conversion3_3.3.0-1build1_amd64.deb", "634bd188a2e3547d9d326ce4312550b696c0b7f72131e5cddec09dd5008de3e90dea81048f9bf354eae53e9411bca18b37e609308100af3e263e940893b2bca5"),
+    "libgme0_0.6.3-7build1_amd64.deb": ("pool/universe/g/game-music-emu/libgme0_0.6.3-7build1_amd64.deb", "7fa96bc63ddc9d162d92907aa351f1160df95fb6bc96801d532563ed68b77a9d950284e9f71533e4284958963581f550447463cec366e9d1616656081254bf4f"),
+    "libb2-1_0.98.1-1.1build1_amd64.deb": ("pool/universe/libb/libb2/libb2-1_0.98.1-1.1build1_amd64.deb", "9df6a50dc6643c9f85fb6c07b62719d1a327e702a88fbfff8600dc661f4a911dcd06c8f98cad6d1edf73a87688409f4e2ad057f7e0bc3221805ad8f39b18142e"),
+    "libbluray2_1.3.4-1build1_amd64.deb": ("pool/universe/libb/libbluray/libbluray2_1.3.4-1build1_amd64.deb", "43aa55b2d6a25546b9db11d7f5f209682ec29df28778dec4b5932db2b1522557cea7cc0e9cf297ab1b190289d76d08bc76f361d2a2788d0b50614507439b694a"),
+    "libgsm1_1.0.22-1build1_amd64.deb": ("pool/universe/libg/libgsm/libgsm1_1.0.22-1build1_amd64.deb", "9b2951f9d138f0b36db8418f65b293ca6b67f4034c0a219285b14bce13703794f5b0a6b74f83063f3f82739974a8bf0ac4c533af461d340d7d3afd12dd935890"),
+    "libopenmpt0t64_0.7.3-1.1build3_amd64.deb": ("pool/universe/libo/libopenmpt/libopenmpt0t64_0.7.3-1.1build3_amd64.deb", "34a309e20df9921dd0e0b160b34d8bc1b3416a27f22b6d4c624aa6a4bfb057845bcefccdb35d2afa2ec1e4ae25febdb0586e68e840d7ad987b6418e90c9839df"),
+    "libsoxr0_0.1.3-4build3_amd64.deb": ("pool/universe/libs/libsoxr/libsoxr0_0.1.3-4build3_amd64.deb", "5415c760963f3894d9bfcb93553de1eb99bb5f706da09acf827a675245ba31bba7493ec20933bb380c39c05d4df51913d0e7db41aad50f746a9f3336287c1886"),
+    "libudfread0_1.1.2-1build1_amd64.deb": ("pool/universe/libu/libudfread/libudfread0_1.1.2-1build1_amd64.deb", "f70f54991046f3c53e3e2c41376519e21f561f5742903b1612bcf322bf3d12651332c49c0c88c22f45da043125fcaaeed5a96c6cace2185bf0981f12a468a4f0"),
+    "libva-drm2_2.20.0-2build1_amd64.deb": ("pool/universe/libv/libva/libva-drm2_2.20.0-2build1_amd64.deb", "fe6f5988a133067a69da72632750305db395b23e2d2a1b211aab79f2a1648b417535c033f4b2afbf88fa5579ab7e7f9502f481325a8e0dfbaba29686f7ee135d"),
+    "libva-x11-2_2.20.0-2build1_amd64.deb": ("pool/universe/libv/libva/libva-x11-2_2.20.0-2build1_amd64.deb", "666145272cc5f18becb0104b39a3739d7fe5623a128b217af8b78137b8c49a9a3d011f4fdf1172883059a9b9bd85278311a8717a900101de8cdb990879ff85e0"),
+    "libva2_2.20.0-2build1_amd64.deb": ("pool/universe/libv/libva/libva2_2.20.0-2build1_amd64.deb", "3ee92c2a969bfaa109f0533d1721a4f0a3eba8adc4e095994968273dfb4acc4b9bd36ef68a4359e9050d3334096c88b58f8e05c06b683488e5e9bb3c9041cb99"),
+    "libmd4c0_0.4.8-1build1_amd64.deb": ("pool/universe/m/md4c/libmd4c0_0.4.8-1build1_amd64.deb", "4b42ad033d7149f56753a0d783c8c305b05d978e578c70d0ef5101bb24ddf0f24739e6732a174553eafe944a2cf7b81e0f5eb86df20c9d56b5cc0403f9e394b4"),
+    "libqt5core5t64_5.15.13+dfsg-1ubuntu1_amd64.deb": ("pool/universe/q/qtbase-opensource-src/libqt5core5t64_5.15.13+dfsg-1ubuntu1_amd64.deb", "78ab7d65714b6953735ad64a86a34299a1f968d16dfaef6c6616e2a3686f448943bb197a46a753c7e356d9547a72c81848b43ff9c7489c86d6b91ebf1016b695"),
+    "libqt5gui5t64_5.15.13+dfsg-1ubuntu1_amd64.deb": ("pool/universe/q/qtbase-opensource-src/libqt5gui5t64_5.15.13+dfsg-1ubuntu1_amd64.deb", "3c30a42e1890f17db230762abff4c17961e094fa4c04e6f0aa102cc0d2c5f0090a169704352a5a658d26e524ad50c362e54bd3df02fc8f4c1db87e4334573eb0"),
+    "libqt5widgets5t64_5.15.13+dfsg-1ubuntu1_amd64.deb": ("pool/universe/q/qtbase-opensource-src/libqt5widgets5t64_5.15.13+dfsg-1ubuntu1_amd64.deb", "21b8c0579309d1685a6f3b6a94ff4c179793422fe154ee3fabd13d2d47400c64484fa9eec659eb946e9c987a43f7bd3bc19e02259cf3db0f8ec9183f060a5756"),
+    "libxvidcore4_1.3.7-1build1_amd64.deb": ("pool/universe/x/xvidcore/libxvidcore4_1.3.7-1build1_amd64.deb", "cbf33ccf8cfe74555aa4c96a6be7d56966eb2dcedad72967b2b3ba2bf7f413a27829ce5070cd2b69dc8b961678a17e9db54439e75dc8c57f4ab9264c528e999c"),
+    "libzvbi0t64_0.2.42-2_amd64.deb": ("pool/universe/z/zvbi/libzvbi0t64_0.2.42-2_amd64.deb", "6316a03cbbd21ad79ed69f35cc094436eb4233b1b57d3dfab42e9689eac687ddb9458885f55aae5ecb8c9915dbb7dd712230ab8295aad854d3f05da7e2bca021"),
+}
+
 
 MASTERS = ["Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm"]
 ARCHIVES = ["Morrowind.bsa", "Tribunal.bsa", "Bloodmoon.bsa"]
@@ -438,11 +561,14 @@ def suggested_scale(h):
 
 # ---------------------------------------------------------------- setup
 def ensure_libs():
-    """Fetch Qt5 etc. into TES3MP/lib-extra if the system doesn't have them."""
+    """Fetch any library the game can't find from Ubuntu 24.04 into TES3MP/lib-extra (no sudo)."""
     def missing():
         env = dict(os.environ, LD_LIBRARY_PATH="./lib:./lib-extra")
-        r = subprocess.run(["ldd", "./tes3mp.x86_64"], cwd=GAME, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        return sorted(set(re.findall(r"^\s*(\S+) => not found", r.stdout, re.M)))
+        out = ""
+        for exe in ["./tes3mp.x86_64", "./tes3mp-browser.x86_64"]:
+            if os.path.exists(os.path.join(GAME, exe)):
+                out += subprocess.run(["ldd", exe], cwd=GAME, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+        return sorted(set(re.findall(r"^\s*(\S+) => not found", out, re.M)))
     miss = missing()
     if not miss:
         log("All system libraries are present.")
@@ -451,32 +577,45 @@ def ensure_libs():
     extra = os.path.join(GAME, "lib-extra")
     os.makedirs(extra, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="mm-debs-")
+    fetched = set()
     try:
-        for url, sha512 in EXTRA_DEBS:
-            name = url.rsplit("/", 1)[1].replace("%2b", "+")
-            deb = os.path.join(tmp, name)
-            download(url, deb, name)
-            if sha256_of(deb, "sha512") != sha512:
-                raise RuntimeError("Download of %s was damaged." % name)
-            unpack = os.path.join(tmp, name + ".d")
-            subprocess.run(["dpkg-deb", "-x", deb, unpack], check=True)
-            for root, _, files in os.walk(unpack):
-                for f in files:
-                    if ".so" in f:
-                        src = os.path.join(root, f)
-                        dst = os.path.join(extra, f)
-                        if os.path.islink(src):
+        for _ in range(6):  # a fetched library can need another one; repeat until nothing new
+            todo = sorted(set(SONAME_DEBS[m] for m in miss if m in SONAME_DEBS) - fetched)
+            if not todo:
+                break
+            for name in todo:
+                fetched.add(name)
+                path, sha512 = DEB_INFO[name]
+                deb = os.path.join(tmp, name)
+                download(U + path.replace("+", "%2b"), deb, name)
+                if sha256_of(deb, "sha512") != sha512:
+                    raise RuntimeError("Download of %s was damaged." % name)
+                unpack = os.path.join(tmp, name + ".d")
+                os.makedirs(unpack, exist_ok=True)
+                if shutil.which("dpkg-deb"):
+                    subprocess.run(["dpkg-deb", "-x", deb, unpack], check=True)
+                else:  # non-Debian distros: a .deb is an ar archive holding data.tar.*
+                    subprocess.run("ar p '%s' $(ar t '%s' | grep '^data.tar') | tar -x --auto-compress -C '%s' -f - 2>/dev/null || "
+                                   "(cd '%s' && ar x '%s' && tar -xf data.tar.* )" % (deb, deb, unpack, unpack, deb), shell=True, check=True)
+                for root, _, files in os.walk(unpack):
+                    for f in files:
+                        if ".so" in f:
+                            src = os.path.join(root, f)
+                            dst = os.path.join(extra, f)
                             if os.path.lexists(dst):
                                 os.remove(dst)
-                            os.symlink(os.readlink(src), dst)
-                        else:
-                            shutil.copy2(src, dst)
+                            if os.path.islink(src):
+                                os.symlink(os.readlink(src), dst)
+                            else:
+                                shutil.copy2(src, dst)
+            miss = missing()
+            if not miss:
+                break
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     still = missing()
     if still:
-        log("WARNING: still missing " + ", ".join(still) + ". The game may not start. Try: sudo apt install " +
-            " ".join(sorted(set(re.sub(r"\.so.*", "", m).replace("lib", "lib", 1) for m in still))))
+        log("WARNING: still missing " + ", ".join(still) + ". The game may not start. Send this message to the host.")
     else:
         log("Libraries OK.")
 
@@ -868,6 +1007,10 @@ def play():
                 zp.kill()
     if err and not ask_yes("Couldn't update the mods:\n" + err + "\n\nIf the server's mods changed, it may not let you in.", "Play anyway", "Cancel"):
         return 1
+    try:
+        ensure_libs()
+    except Exception as e:  # noqa
+        log("Couldn't check libraries: " + str(e))
     env = dict(os.environ, LD_LIBRARY_PATH="./lib:./lib-extra")
     log("Starting the game...")
     subprocess.Popen(["bash", "./tes3mp-prelaunch", "tes3mp"], cwd=GAME, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
@@ -882,6 +1025,9 @@ if __name__ == "__main__":
     try:
         if cmd == "play":
             sys.exit(play())
+        if cmd == "fixlibs":
+            ensure_libs()
+            sys.exit(0)
         if cmd == "sync":
             sync()
             sys.exit(0)
