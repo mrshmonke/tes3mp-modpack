@@ -1,9 +1,10 @@
 {
-  "version": "20261208-202925",
+  "version": "20261208-205745",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
-    "BigDawg.esp"
+    "BigDawg.esp",
+    "Dorm.esp"
   ],
   "files": [],
   "dataDirs": [
@@ -56,8 +57,20 @@
       ]
     },
     {
-      "name": "signs",
+      "name": "dorm",
       "order": 5,
+      "files": [
+        {
+          "name": "pack-4c46533e5222.zip",
+          "sha256": "439ce7ae9e36c34e670e7be5d4f8ee84fc92ed31584312ce35f501d74154b508",
+          "size": 28152,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-4c46533e5222/pack-4c46533e5222.zip"
+        }
+      ]
+    },
+    {
+      "name": "signs",
+      "order": 6,
       "files": [
         {
           "name": "pack-3ce4638b8247.zip",
@@ -69,7 +82,7 @@
     },
     {
       "name": "wave3",
-      "order": 6,
+      "order": 7,
       "files": [
         {
           "name": "pack-c23aab2f6475.zip",
@@ -81,7 +94,7 @@
     },
     {
       "name": "patch",
-      "order": 7,
+      "order": 8,
       "files": [
         {
           "name": "pack-d44d82f2696a.zip",
