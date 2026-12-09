@@ -1,5 +1,5 @@
 {
-  "version": "20261208-185756",
+  "version": "20261208-192022",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp"
@@ -27,6 +27,18 @@
           "sha256": "9876079a0ae5cb6e885dd9dabc9e25ae2c2ca87f67824d96494c58be4ee4e07f",
           "size": 5442499,
           "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-1dbc21e0b72c/pack-1dbc21e0b72c.zip"
+        }
+      ]
+    },
+    {
+      "name": "claudesummon",
+      "order": 3,
+      "files": [
+        {
+          "name": "pack-2bb86fedc59b.zip",
+          "sha256": "28f316f816e407b31f19e982977aef920a9e01c3e5a4c9462b13842f0097df27",
+          "size": 1967013,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-2bb86fedc59b/pack-2bb86fedc59b.zip"
         }
       ]
     }
