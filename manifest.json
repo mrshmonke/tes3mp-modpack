@@ -1,8 +1,9 @@
 {
-  "version": "20261208-195656",
+  "version": "20261208-202002",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
-    "Uglywear.esp"
+    "Uglywear.esp",
+    "BigDawg.esp"
   ],
   "files": [],
   "dataDirs": [
@@ -23,10 +24,10 @@
       "order": 2,
       "files": [
         {
-          "name": "pack-1dbc21e0b72c.zip",
-          "sha256": "9876079a0ae5cb6e885dd9dabc9e25ae2c2ca87f67824d96494c58be4ee4e07f",
-          "size": 5442499,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-1dbc21e0b72c/pack-1dbc21e0b72c.zip"
+          "name": "pack-082166e66573.zip",
+          "sha256": "8c482d9f33e006e8e222347907e1a1cdb2c0ae5b20d3ed20fa8f3fb6f9970b3e",
+          "size": 7635381,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-082166e66573/pack-082166e66573.zip"
         }
       ]
     },
@@ -35,10 +36,10 @@
       "order": 3,
       "files": [
         {
-          "name": "pack-bbc96afc6f1b.zip",
-          "sha256": "ef39c31de4ec254473ff1d906552f39c7ef308f988e737f277f99affd43d8b9f",
-          "size": 2538467,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-bbc96afc6f1b/pack-bbc96afc6f1b.zip"
+          "name": "pack-db392a492727.zip",
+          "sha256": "04bb01af011e3f4a82e8b404c82c74735c7ea770742d6e77630566bf64a6fcfe",
+          "size": 4440110,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-db392a492727/pack-db392a492727.zip"
         }
       ]
     },
@@ -47,16 +48,40 @@
       "order": 4,
       "files": [
         {
-          "name": "pack-9fdc9ef38764.zip",
-          "sha256": "f0f8fc8dab7eca9b0bf393321e60718945e471eb7b68686c143f88de17c0319a",
-          "size": 1684162,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-9fdc9ef38764/pack-9fdc9ef38764.zip"
+          "name": "pack-ff1c4321fdf1.zip",
+          "sha256": "c29270fdd6bf1b67adf8ef8cc89547dcf2b0efaa16be0d393aef04eb358d04a8",
+          "size": 1769120,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-ff1c4321fdf1/pack-ff1c4321fdf1.zip"
+        }
+      ]
+    },
+    {
+      "name": "signs",
+      "order": 5,
+      "files": [
+        {
+          "name": "pack-3ce4638b8247.zip",
+          "sha256": "b439a3296aec5b932a706bd590cdbc5ecf41f4dfcde5ccde2af7a0784431c7dc",
+          "size": 1090262,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-3ce4638b8247/pack-3ce4638b8247.zip"
+        }
+      ]
+    },
+    {
+      "name": "wave3",
+      "order": 6,
+      "files": [
+        {
+          "name": "pack-c23aab2f6475.zip",
+          "sha256": "2a5a2064f0d5bb2a5f09cfd71ccab6654840b8e84a8e02bb0fe48203f681d51a",
+          "size": 786885,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-c23aab2f6475/pack-c23aab2f6475.zip"
         }
       ]
     },
     {
       "name": "patch",
-      "order": 5,
+      "order": 7,
       "files": [
         {
           "name": "pack-598ed127a52d.zip",
