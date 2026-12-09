@@ -1,5 +1,5 @@
 {
-  "version": "20261205-001417",
+  "version": "20261208-185756",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp"
@@ -15,6 +15,18 @@
           "sha256": "b3b6194659432dd1ffbff66aa36f12af96da9ab132b628ed194b95f1cd0ad12f",
           "size": 234038791,
           "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-fe7421874acf/pack-fe7421874acf.zip"
+        }
+      ]
+    },
+    {
+      "name": "beastshoes",
+      "order": 2,
+      "files": [
+        {
+          "name": "pack-1dbc21e0b72c.zip",
+          "sha256": "9876079a0ae5cb6e885dd9dabc9e25ae2c2ca87f67824d96494c58be4ee4e07f",
+          "size": 5442499,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-1dbc21e0b72c/pack-1dbc21e0b72c.zip"
         }
       ]
     }
