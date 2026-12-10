@@ -1,5 +1,5 @@
 {
-  "version": "20261209-194941",
+  "version": "20261209-195415",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
@@ -87,10 +87,10 @@
       "order": 7,
       "files": [
         {
-          "name": "pack-1f8b6f956b3b.zip",
-          "sha256": "e7b0c77258379818348c4e3014a025ba23d6c5354b6f4369b6682dc9b7a5cecb",
-          "size": 2385235,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-1f8b6f956b3b/pack-1f8b6f956b3b.zip"
+          "name": "pack-906098adaccd.zip",
+          "sha256": "b6c3ec111e5bc49383f15a0256da19649f022ced6d5e8fa5bbe770220ac9266c",
+          "size": 2434662,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-906098adaccd/pack-906098adaccd.zip"
         }
       ]
     },
@@ -147,10 +147,10 @@
       "order": 12,
       "files": [
         {
-          "name": "pack-aa8dd7269d91.zip",
-          "sha256": "c359b7cd7273fd6417725348e802baa3a31e3c80a61078450bd2fdf5bed3de29",
-          "size": 17506288,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-aa8dd7269d91/pack-aa8dd7269d91.zip"
+          "name": "pack-b1cf0339441d.zip",
+          "sha256": "1429e6b49a3c4d36960b5078cedf812215810ad43a1fda15deed0450b859b7c2",
+          "size": 17529220,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-b1cf0339441d/pack-b1cf0339441d.zip"
         }
       ]
     }
