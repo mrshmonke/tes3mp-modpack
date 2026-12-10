@@ -177,6 +177,8 @@ GAME = os.path.join(INSTALL, "TES3MP")
 MODS = os.path.join(INSTALL, "mods")
 CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "openmw")
 STATE = os.path.join(INSTALL, "launcher-state.json")
+NAME_FILE = os.path.join(INSTALL, "player-name.txt")
+SCRIPT_URL = "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/installer/Morrowind-Multiplayer-Setup-Linux.py"
 LOG = os.path.join(INSTALL, "launcher-log.txt")
 UA = {"User-Agent": "TES3MP-Friend-Setup-Linux/1.0"}
 
@@ -979,7 +981,39 @@ def sync():
     log("Mods are up to date.")
 
 
+def self_update():
+    """swap in a newer copy of this launcher if one is online, and start again (once)"""
+    if os.environ.get("MM_UPDATED"):
+        return
+    me = os.path.realpath(__file__)
+    try:
+        new = fetch_text(SCRIPT_URL)
+        if len(new) > 1000 and "def play():" in new and new != open(me, encoding="utf-8").read():
+            with open(me + ".new", "w", encoding="utf-8") as f:
+                f.write(new)
+            os.replace(me + ".new", me)
+            log("Updated the launcher.")
+            os.execve(sys.executable, [sys.executable, me] + sys.argv[1:], dict(os.environ, MM_UPDATED="1"))
+    except Exception as e:  # noqa
+        log("Couldn't check for a launcher update: " + str(e))
+
+
+def type_name_later(name):
+    """type the remembered character name into the game's name box once its window is up (needs xdotool)"""
+    if not name or not shutil.which("xdotool"):
+        return
+    code = ("import subprocess,time\n"
+            "w=subprocess.run(['xdotool','search','--sync','--onlyvisible','--name','OpenMW|TES3MP'],stdout=subprocess.PIPE,text=True,timeout=120).stdout.split()\n"
+            "time.sleep(12)\n"
+            "if w:\n"
+            " subprocess.run(['xdotool','windowactivate','--sync',w[-1]],timeout=10)\n"
+            " subprocess.run(['xdotool','type','--delay','60',%r],timeout=30)\n"
+            " subprocess.run(['xdotool','key','Return'],timeout=10)\n" % name)
+    subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def play():
+    self_update()
     if not os.path.exists(os.path.join(GAME, "tes3mp.x86_64")):
         error("TES3MP isn't installed yet. Run the setup first.")
         return 1
@@ -1012,10 +1046,28 @@ def play():
     except Exception as e:  # noqa
         log("Couldn't check libraries: " + str(e))
     env = dict(os.environ, LD_LIBRARY_PATH="./lib:./lib-extra")
+    name = ""
+    try:
+        name = open(NAME_FILE).read().strip()
+    except OSError:
+        pass
+    a = ask_text(("Playing as '%s'. Keep it, or type a different character name:" % name) if name else
+                 "Your character name (it gets typed in for you each time; you still type your password):", default=name)
+    if a and a.strip():
+        name = a.strip()
+    if name:
+        try:
+            with open(NAME_FILE, "w") as f:
+                f.write(name)
+        except OSError:
+            pass
+        if not shutil.which("xdotool"):
+            log("Install xdotool to have your name typed in for you (sudo apt install xdotool).")
     log("Starting the game...")
     subprocess.Popen(["bash", "./tes3mp-prelaunch", "tes3mp"], cwd=GAME, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
     if os.environ.get("MM_NO_START"):
         return 0
+    type_name_later(name)
     os.chdir(GAME)
     os.execve("./tes3mp.x86_64", ["./tes3mp.x86_64"], dict(env, PWD=GAME))
 

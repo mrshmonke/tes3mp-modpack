@@ -13,6 +13,8 @@ $Pack = Join-Path $Mods 'pack'
 $CfgDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\OpenMW'
 $StateFile = Join-Path $Mods '.state-ps.json'
 $LogFile = Join-Path $Install 'launcher-log.txt'
+$NameFile = Join-Path $Install 'player-name.txt'
+$PlayUrl = 'https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/installer/windows-play.ps1'
 $Masters = @('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
 $Bsas = @('Morrowind.bsa', 'Tribunal.bsa', 'Bloodmoon.bsa')
 
@@ -232,6 +234,21 @@ function Sync-Mods {
 }
 
 $host.UI.RawUI.WindowTitle = 'Morrowind Multiplayer'
+# keep this launcher up to date: if a newer one is online, swap it in and start again (once)
+if (-not $env:MM_UPDATED -and $PSCommandPath) {
+    try {
+        $new = "$PSCommandPath.new"
+        Invoke-WebRequest -UseBasicParsing -Uri $PlayUrl -OutFile $new -Headers @{ 'User-Agent' = 'TES3MP-Friend-Setup-PS/1.0' }
+        if ((Get-Item -LiteralPath $new).Length -gt 1000 -and (Sha256 $new) -ne (Sha256 $PSCommandPath)) {
+            Move-Item -Force -LiteralPath $new -Destination $PSCommandPath
+            Log 'Updated the launcher.'
+            $env:MM_UPDATED = '1'
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+            exit $LASTEXITCODE
+        }
+        Remove-Item -Force -LiteralPath $new -ErrorAction SilentlyContinue
+    } catch { Log ('Could not check for a launcher update: ' + $_.Exception.Message) }
+}
 Write-Host ''
 Write-Host '  Morrowind Multiplayer: checking for mod updates. The game starts by itself after this.' -ForegroundColor Yellow
 Write-Host '  (The first time this downloads about 225 MB. Please wait.)' -ForegroundColor Yellow
@@ -246,5 +263,31 @@ try { Sync-Mods } catch {
     if ($a -match '^[qQ]') { exit 1 }
 }
 if ($env:MM_NO_START) { exit 0 }
+# the character name: remembered here and typed into the game's name box for you (never the password)
+$name = ''
+try { if (Test-Path -LiteralPath $NameFile) { $name = ([IO.File]::ReadAllText($NameFile)).Trim() } } catch { }
+Write-Host ''
+if ($name) {
+    $a = Read-Host "  Playing as '$name'. Press Enter to keep it, or type a different character name"
+} else {
+    $a = Read-Host '  Your character name (it gets typed in for you each time; you still type your password)'
+}
+if ($a -and $a.Trim()) { $name = $a.Trim() }
+if ($name) { try { [IO.File]::WriteAllText($NameFile, $name) } catch { } }
 Log 'Starting the game...'
-Start-Process -FilePath (Join-Path $Install 'tes3mp.exe') -WorkingDirectory $Install
+$game = Start-Process -FilePath (Join-Path $Install 'tes3mp.exe') -WorkingDirectory $Install -PassThru
+if ($name) {
+    Write-Host '  Your name will be typed into the game for you. Leave the game window in front for a moment.' -ForegroundColor Yellow
+    try {
+        $deadline = (Get-Date).AddSeconds(90)
+        while ($game.MainWindowHandle -eq 0 -and -not $game.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500; $game.Refresh() }
+        Start-Sleep -Seconds 12                                   # the name box comes up a little after the window
+        if (-not $game.HasExited) {
+            $sh = New-Object -ComObject WScript.Shell
+            [void]$sh.AppActivate($game.Id); Start-Sleep -Milliseconds 400
+            $keys = ($name -replace '([+^%~(){}\[\]])', '{$1}')
+            $sh.SendKeys($keys); Start-Sleep -Milliseconds 300; $sh.SendKeys('{ENTER}')
+            Log "Typed the name '$name'."
+        }
+    } catch { Log ('Could not type the name: ' + $_.Exception.Message) }
+}
