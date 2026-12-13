@@ -1,5 +1,5 @@
 {
-  "version": "20261212-190552",
+  "version": "20261212-191144",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
@@ -87,10 +87,10 @@
       "order": 7,
       "files": [
         {
-          "name": "pack-3fc643d1c4ff.zip",
-          "sha256": "b4848d5ce721cb5993cf94aa0d0a68b051be51e6e94f05327a3ea7f27c05c159",
-          "size": 2513217,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-3fc643d1c4ff/pack-3fc643d1c4ff.zip"
+          "name": "pack-fa14ef5b1aaf.zip",
+          "sha256": "1e844e3df579530ca02d0489e878d48e548c9ff8a7eb7745e45c7829ec43dd1d",
+          "size": 2513173,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-fa14ef5b1aaf/pack-fa14ef5b1aaf.zip"
         }
       ]
     },
@@ -119,8 +119,20 @@
       ]
     },
     {
-      "name": "signs",
+      "name": "aliens",
       "order": 10,
+      "files": [
+        {
+          "name": "pack-349d174471d1.zip",
+          "sha256": "7ff51d0a0bf8bb524a5336c1687879d3db292e3ed24e2d4829ad197a24ae43af",
+          "size": 1109918,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-349d174471d1/pack-349d174471d1.zip"
+        }
+      ]
+    },
+    {
+      "name": "signs",
+      "order": 11,
       "files": [
         {
           "name": "pack-72d42e998d22.zip",
@@ -132,7 +144,7 @@
     },
     {
       "name": "wave3",
-      "order": 11,
+      "order": 12,
       "files": [
         {
           "name": "pack-c23aab2f6475.zip",
@@ -144,7 +156,7 @@
     },
     {
       "name": "patch",
-      "order": 12,
+      "order": 13,
       "files": [
         {
           "name": "pack-39c46e37c618.zip",
