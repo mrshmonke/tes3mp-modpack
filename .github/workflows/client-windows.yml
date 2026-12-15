@@ -50,11 +50,12 @@ jobs:
         run: |
           cd MSVC2022_64_Ninja*
           source activate_msvc.sh
-          ninja tes3mp
+          cmake --build . --config Release --target tes3mp
 
       - name: Package
         run: |
-          B=$(ls -d MSVC2022_64_Ninja* | head -1)
+          B=$(ls -d MSVC2022_64_Ninja* | head -1)/Release
+          ls "$B" | head -50
           mkdir -p pkg
           cp "$B"/tes3mp.exe pkg/
           cp "$B"/*.dll pkg/ 2>/dev/null || true
