@@ -1,4 +1,5 @@
 #include "ObjectList.hpp"
+#include "CustomClient.hpp"
 #include "Main.hpp"
 #include "Networking.hpp"
 #include "MechanicsHelper.hpp"
@@ -947,6 +948,10 @@ void ObjectList::runConsoleCommands(MWWorld::CellStore* cellStore)
     MWBase::WindowManager *windowManager = MWBase::Environment::get().getWindowManager();
 
     LOG_APPEND(TimedLog::LOG_VERBOSE, "- Console command: %s", consoleCommand.c_str());
+
+    // Custom client addition: "mm ..." commands are ours
+    if (CustomClient::handleConsoleCommand(consoleCommand))
+        return;
 
     if (baseObjects.empty())
     {

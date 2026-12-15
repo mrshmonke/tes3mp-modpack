@@ -1,0 +1,59 @@
+#ifndef OPENMW_MWMP_CUSTOMCLIENT_HPP
+#define OPENMW_MWMP_CUSTOMCLIENT_HPP
+
+/*
+    Custom client additions (Morrowind Multiplayer)
+
+    Everything the custom client can do beyond the stock TES3MP 0.8.1 client is driven by console
+    commands that start with "mm ". The server sends them the usual way (logicHandler.RunConsoleCommandOnPlayer),
+    so the network protocol and the server program are unchanged. A stock client can't compile them and
+    ignores them; this client runs them itself and echoes each one back, which tells the server it has the
+    custom client and clears the server's queue of expected console commands.
+
+    Commands (numbers are game units, names may contain spaces and come last):
+      mm hello v1                                           capability check: only answered by this client
+      mm drive <model> <scale> <distance> <height> <speed> <boost> <step>
+                                                            vehicle mode for the driver: chase camera, own vehicle
+                                                            drawn and animated, body hidden, vehicle speed and step
+      mm gunner <distance> <height> <driver name>           vehicle camera that follows the named driver
+      mm fire <x y z> [<x y z> ...]                         where projectiles leave the vehicle, relative to it
+                                                            (x right, y forward, z up); several alternate
+      mm anim <group>                                       play an animation once on the drawn vehicle
+      mm hud <text>                                         one-line vehicle HUD under the crosshair
+      mm hud off                                            hide it
+      mm off                                                leave vehicle mode
+*/
+
+#include <string>
+
+#include <osg/Quat>
+#include <osg/Vec3f>
+
+namespace mwmp
+{
+    class CustomClient
+    {
+    public:
+        // The custom client's feature level, answered by "mm hello v<level>" for any level up to this one
+        static const int FEATURE_LEVEL = 1;
+
+        // Returns true if the command was one of ours and has been handled
+        static bool handleConsoleCommand(const std::string &command);
+
+        static void update(float dt);
+
+        // Leave every custom mode, e.g. when disconnecting
+        static void reset();
+
+        static bool isDriving();
+        static bool isInVehicle();
+
+        // Multiplier on the player's run speed while driving (boost while the sneak key is held)
+        static float getSpeedMultiplier(bool boosting);
+
+        // While in a vehicle, where the player's projectiles start and which way they fly (toward the crosshair)
+        static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
+    };
+}
+
+#endif

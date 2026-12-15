@@ -61,6 +61,8 @@
 
 #include "../mwgui/tooltips.hpp"
 
+#include "../mwmp/CustomClient.hpp"
+
 namespace
 {
 
@@ -1197,6 +1199,15 @@ namespace MWClass
 
         if(npcdata->mNpcStats.isWerewolf() && running && npcdata->mNpcStats.getDrawState() == MWMechanics::DrawState_Nothing)
             moveSpeed *= gmst.fWereWolfRunMult->mValue.getFloat();
+
+        /*
+            Start of custom client addition: a vehicle's driver always moves at the vehicle's speed
+        */
+        if (ptr == MWMechanics::getPlayer() && mwmp::CustomClient::isDriving() && moveSpeed > 0.f && !swimming)
+            moveSpeed = getRunSpeed(ptr) * mwmp::CustomClient::getSpeedMultiplier(sneaking);
+        /*
+            End of custom client addition
+        */
 
         return moveSpeed;
     }

@@ -37,6 +37,7 @@
 #include "../mwworld/worldimp.hpp"
 
 #include "Main.hpp"
+#include "CustomClient.hpp"
 #include "Networking.hpp"
 #include "LocalSystem.hpp"
 #include "LocalPlayer.hpp"
@@ -103,6 +104,7 @@ Main::~Main()
     delete mLocalPlayer;
     delete mCellController;
     delete mGUIController;
+    CustomClient::reset();
     PlayerList::cleanUp();
 }
 
@@ -187,6 +189,9 @@ void Main::frame(float dt)
     get().updateWorld(dt);
 
     get().getGUIController()->update(dt);
+
+    // Custom client addition
+    CustomClient::update(dt);
 }
 
 void Main::updateWorld(float dt) const

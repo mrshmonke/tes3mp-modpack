@@ -1,0 +1,520 @@
+#include "CustomClient.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <deque>
+#include <limits>
+#include <memory>
+#include <sstream>
+#include <vector>
+
+#include <osg/Group>
+#include <osg/PositionAttitudeTransform>
+
+#include <MyGUI_Gui.h>
+#include <MyGUI_RenderManager.h>
+#include <MyGUI_TextBox.h>
+
+#include <components/misc/stringops.hpp>
+#include <components/openmw-mp/TimedLog.hpp>
+#include <components/sceneutil/positionattitudetransform.hpp>
+
+#include "../mwbase/environment.hpp"
+#include "../mwbase/world.hpp"
+
+#include "../mwmechanics/actorutil.hpp"
+
+#include "../mwphysics/constants.hpp"
+#include "../mwphysics/raycasting.hpp"
+
+#include "../mwrender/animation.hpp"
+#include "../mwrender/camera.hpp"
+#include "../mwrender/renderingmanager.hpp"
+
+#include "../mwworld/class.hpp"
+#include "../mwworld/worldimp.hpp"
+
+#include "DedicatedPlayer.hpp"
+#include "LocalPlayer.hpp"
+#include "Main.hpp"
+#include "Networking.hpp"
+#include "ObjectList.hpp"
+#include "PlayerList.hpp"
+
+namespace
+{
+    // The vehicle model, drawn for the local player only. Uses the player's Ptr for bookkeeping, but its
+    // nodes live under our own transform, so nothing in the world or on the network knows about it.
+    class VehicleAnimation : public MWRender::Animation
+    {
+    public:
+        VehicleAnimation(const MWWorld::Ptr &ptr, osg::ref_ptr<osg::Group> parent, Resource::ResourceSystem *resourceSystem,
+            const std::string &model)
+            : MWRender::Animation(ptr, parent, resourceSystem)
+        {
+            setObjectRoot(model, false, false, false);
+            addAnimSource(model, model);
+        }
+    };
+
+    enum class Mode { None, Driver, Gunner };
+
+    struct State
+    {
+        Mode mode = Mode::None;
+        std::string model;
+        float scale = 1.f;
+        float distance = 900.f;
+        float height = 400.f;
+        float speed = 2.5f;
+        float boost = 1.6f;
+        float step = 34.f;
+        std::string driverName;
+        std::vector<osg::Vec3f> launchOffsets;
+        size_t nextLaunch = 0;
+
+        osg::ref_ptr<osg::PositionAttitudeTransform> node;
+        std::unique_ptr<VehicleAnimation> animation;
+        std::string currentGroup;
+        std::string oneShotGroup;
+        osg::Vec3f lastPosition;
+        bool hasLastPosition = false;
+        float smoothedSpeed = 0.f;
+
+        bool bodyHidden = false;
+        unsigned int bodyMask = ~0u;
+
+        MyGUI::TextBox *hud = nullptr;
+        std::string hudText;
+    };
+
+    State state;
+    std::deque<std::string> echoQueue;
+
+    MWWorld::World *getWorldImp()
+    {
+        return static_cast<MWWorld::World*>(MWBase::Environment::get().getWorld());
+    }
+
+    MWRender::Camera *getCamera()
+    {
+        MWWorld::World *world = getWorldImp();
+        return world ? world->getRenderingManager()->getCamera() : nullptr;
+    }
+
+    std::vector<std::string> split(const std::string &text)
+    {
+        std::vector<std::string> tokens;
+        std::istringstream stream(text);
+        std::string token;
+        while (stream >> token)
+            tokens.push_back(token);
+        return tokens;
+    }
+
+    float number(const std::vector<std::string> &tokens, size_t index, float fallback)
+    {
+        if (index >= tokens.size())
+            return fallback;
+        try { return std::stof(tokens[index]); }
+        catch (...) { return fallback; }
+    }
+
+    std::string joinFrom(const std::vector<std::string> &tokens, size_t index)
+    {
+        std::string out;
+        for (size_t i = index; i < tokens.size(); ++i)
+        {
+            if (!out.empty())
+                out += " ";
+            out += tokens[i];
+        }
+        return out;
+    }
+
+    std::string meshPath(std::string model)
+    {
+        std::replace(model.begin(), model.end(), '/', '\\');
+        std::string lower = Misc::StringUtils::lowerCase(model);
+        if (lower.compare(0, 7, "meshes\\") != 0)
+            model = "meshes\\" + model;
+        return model;
+    }
+
+    void setBodyHidden(bool hidden)
+    {
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (player.isEmpty() || !player.getRefData().getBaseNode())
+            return;
+        osg::Node *body = player.getRefData().getBaseNode();
+
+        if (hidden)
+        {
+            if (!state.bodyHidden)
+            {
+                state.bodyMask = body->getNodeMask();
+                state.bodyHidden = true;
+            }
+            body->setNodeMask(0);
+        }
+        else if (state.bodyHidden)
+        {
+            body->setNodeMask(state.bodyMask);
+            state.bodyHidden = false;
+        }
+    }
+
+    void destroyVisual()
+    {
+        state.animation.reset();
+        if (state.node)
+        {
+            while (state.node->getNumParents() > 0)
+                state.node->getParent(0)->removeChild(state.node);
+            state.node = nullptr;
+        }
+        state.currentGroup.clear();
+        state.oneShotGroup.clear();
+        state.hasLastPosition = false;
+    }
+
+    void createVisual()
+    {
+        destroyVisual();
+        if (state.model.empty())
+            return;
+
+        MWWorld::World *world = getWorldImp();
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (!world || player.isEmpty())
+            return;
+
+        state.node = new osg::PositionAttitudeTransform;
+        world->getRenderingManager()->getLightRoot()->addChild(state.node);
+
+        try
+        {
+            state.animation.reset(new VehicleAnimation(player, state.node, world->getRenderingManager()->getResourceSystem(),
+                meshPath(state.model)));
+        }
+        catch (std::exception &e)
+        {
+            LOG_MESSAGE_SIMPLE(TimedLog::LOG_ERROR, "Custom client: could not load vehicle model %s: %s", state.model.c_str(), e.what());
+            destroyVisual();
+        }
+    }
+
+    void playGroup(const std::string &group, bool loop, float speed)
+    {
+        if (!state.animation || !state.animation->hasAnimation(group))
+            return;
+        if (loop && state.currentGroup == group)
+        {
+            state.animation->adjustSpeedMult(group, speed);
+            return;
+        }
+        if (loop && !state.currentGroup.empty())
+            state.animation->disable(state.currentGroup);
+        state.animation->play(group, MWRender::Animation::AnimPriority(loop ? 1 : 2), MWRender::Animation::BlendMask_All,
+            !loop, speed, "start", "stop", 0.f, loop ? std::numeric_limits<size_t>::max() : 0, true);
+        if (loop)
+            state.currentGroup = group;
+        else
+            state.oneShotGroup = group;
+    }
+
+    void updateVisual(float dt)
+    {
+        if (!state.animation || !state.node)
+            return;
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (player.isEmpty())
+            return;
+
+        const ESM::Position &pos = player.getRefData().getPosition();
+        osg::Vec3f position = pos.asVec3();
+        state.node->setPosition(position);
+        state.node->setAttitude(osg::Quat(pos.rot[2], osg::Vec3f(0, 0, -1)));
+        state.node->setScale(osg::Vec3f(state.scale, state.scale, state.scale));
+
+        float speed = 0.f;
+        if (state.hasLastPosition && dt > 0.f)
+        {
+            osg::Vec3f delta = position - state.lastPosition;
+            delta.z() = 0.f;
+            speed = delta.length() / dt;
+        }
+        state.lastPosition = position;
+        state.hasLastPosition = true;
+        state.smoothedSpeed += (speed - state.smoothedSpeed) * std::min(1.f, dt * 8.f);
+
+        bool oneShotPlaying = !state.oneShotGroup.empty() && state.animation->isPlaying(state.oneShotGroup);
+        if (!oneShotPlaying)
+        {
+            state.oneShotGroup.clear();
+            if (state.smoothedSpeed > 30.f)
+            {
+                // Stride length grows with the model's scale, so the legs keep pace with the ground
+                float strideSpeed = 150.f * std::max(0.1f, state.scale);
+                float mult = std::max(0.3f, std::min(3.f, state.smoothedSpeed / strideSpeed));
+                if (state.animation->hasAnimation("walkforward"))
+                    playGroup("walkforward", true, mult);
+                else
+                    playGroup("runforward", true, mult);
+            }
+            else
+                playGroup("idle", true, 1.f);
+        }
+
+        state.animation->runAnimation(dt);
+    }
+
+    void setHud(const std::string &text)
+    {
+        state.hudText = text;
+        if (text.empty())
+        {
+            if (state.hud)
+            {
+                MyGUI::Gui::getInstance().destroyWidget(state.hud);
+                state.hud = nullptr;
+            }
+            return;
+        }
+        MyGUI::IntSize view = MyGUI::RenderManager::getInstance().getViewSize();
+        if (!state.hud)
+        {
+            state.hud = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>("SandText",
+                MyGUI::IntCoord(0, view.height / 2 + 40, view.width, 30), MyGUI::Align::Default, "HUD");
+            state.hud->setTextAlign(MyGUI::Align::Center);
+            state.hud->setNeedMouseFocus(false);
+        }
+        state.hud->setCoord(MyGUI::IntCoord(0, view.height / 2 + 40, view.width, 30));
+        state.hud->setCaption(MyGUI::UString(text));
+    }
+
+    void leaveVehicle()
+    {
+        if (state.mode == Mode::None)
+            return;
+        state.mode = Mode::None;
+        destroyVisual();
+        setBodyHidden(false);
+        MWPhysics::setPlayerStepSizeUp(MWPhysics::sStepSizeUp);
+        if (MWRender::Camera *camera = getCamera())
+            camera->setVehicleMode(false, 0.f, 0.f);
+        state.launchOffsets.clear();
+        setHud("");
+    }
+
+    bool findDriver(const std::string &name, osg::Vec3f &position, float &yaw)
+    {
+        for (const auto &guid : mwmp::PlayerList::getPlayerGuids())
+        {
+            mwmp::DedicatedPlayer *player = mwmp::PlayerList::getPlayer(guid);
+            if (player && Misc::StringUtils::ciEqual(player->npc.mName, name))
+            {
+                position = osg::Vec3f(player->position.pos[0], player->position.pos[1], player->position.pos[2]);
+                yaw = player->position.rot[2];
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+namespace mwmp
+{
+    bool CustomClient::handleConsoleCommand(const std::string &command)
+    {
+        std::vector<std::string> tokens = split(command);
+        if (tokens.size() < 2 || !Misc::StringUtils::ciEqual(tokens[0], "mm"))
+            return false;
+
+        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client command: %s", command.c_str());
+
+        // Echo it back (after this packet is processed), so the server knows we ran it
+        echoQueue.push_back(command);
+
+        const std::string verb = Misc::StringUtils::lowerCase(tokens[1]);
+
+        if (verb == "hello")
+            return true;
+
+        if (verb == "drive")
+        {
+            leaveVehicle();
+            state.mode = Mode::Driver;
+            state.model = tokens.size() > 2 ? tokens[2] : "";
+            state.scale = number(tokens, 3, 1.f);
+            state.distance = number(tokens, 4, 900.f);
+            state.height = number(tokens, 5, 400.f);
+            state.speed = number(tokens, 6, 2.5f);
+            state.boost = number(tokens, 7, 1.6f);
+            state.step = number(tokens, 8, 120.f);
+            MWPhysics::setPlayerStepSizeUp(state.step);
+            if (MWRender::Camera *camera = getCamera())
+            {
+                camera->setVehicleFocus(false);
+                camera->setVehicleMode(true, state.distance, state.height);
+            }
+            createVisual();
+            setBodyHidden(true);
+            return true;
+        }
+
+        if (verb == "gunner")
+        {
+            leaveVehicle();
+            state.mode = Mode::Gunner;
+            state.distance = number(tokens, 2, 0.f);
+            state.height = number(tokens, 3, 400.f);
+            state.driverName = joinFrom(tokens, 4);
+            if (MWRender::Camera *camera = getCamera())
+                camera->setVehicleMode(true, state.distance, state.height);
+            setBodyHidden(true);
+            return true;
+        }
+
+        if (verb == "fire")
+        {
+            state.launchOffsets.clear();
+            state.nextLaunch = 0;
+            for (size_t i = 2; i + 2 < tokens.size(); i += 3)
+                state.launchOffsets.emplace_back(number(tokens, i, 0.f), number(tokens, i + 1, 0.f), number(tokens, i + 2, 0.f));
+            return true;
+        }
+
+        if (verb == "anim")
+        {
+            if (tokens.size() > 2)
+                playGroup(Misc::StringUtils::lowerCase(tokens[2]), false, 1.f);
+            return true;
+        }
+
+        if (verb == "hud")
+        {
+            std::string text = joinFrom(tokens, 2);
+            setHud(Misc::StringUtils::ciEqual(text, "off") ? "" : text);
+            return true;
+        }
+
+        if (verb == "off")
+        {
+            leaveVehicle();
+            return true;
+        }
+
+        // Unknown "mm" command from a newer server: ignore it quietly
+        return true;
+    }
+
+    void CustomClient::update(float dt)
+    {
+        while (!echoQueue.empty())
+        {
+            ObjectList *objectList = Main::get().getNetworking()->getObjectList();
+            objectList->reset();
+            objectList->packetOrigin = mwmp::CLIENT_CONSOLE;
+            objectList->consoleCommand = echoQueue.front();
+            objectList->cell = Main::get().getLocalPlayer()->cell;
+            objectList->sendConsoleCommand();
+            echoQueue.pop_front();
+        }
+
+        if (state.mode == Mode::None)
+            return;
+
+        MWRender::Camera *camera = getCamera();
+
+        if (state.mode == Mode::Driver)
+        {
+            if (!state.animation && !state.model.empty())
+                createVisual();
+            updateVisual(dt);
+        }
+        else if (state.mode == Mode::Gunner && camera)
+        {
+            osg::Vec3f driverPos;
+            float yaw = 0.f;
+            if (findDriver(state.driverName, driverPos, yaw))
+                camera->setVehicleFocus(true, driverPos);
+            else
+                camera->setVehicleFocus(false);
+        }
+
+        // Keep the player's own body hidden; the engine can reset its node when equipment changes
+        setBodyHidden(true);
+        if (state.hud && !state.hudText.empty())
+            setHud(state.hudText);
+    }
+
+    void CustomClient::reset()
+    {
+        leaveVehicle();
+        echoQueue.clear();
+    }
+
+    bool CustomClient::isDriving()
+    {
+        return state.mode == Mode::Driver;
+    }
+
+    bool CustomClient::isInVehicle()
+    {
+        return state.mode != Mode::None;
+    }
+
+    float CustomClient::getSpeedMultiplier(bool boosting)
+    {
+        return state.speed * (boosting ? state.boost : 1.f);
+    }
+
+    bool CustomClient::getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation)
+    {
+        if (state.mode == Mode::None)
+            return false;
+
+        MWWorld::World *world = getWorldImp();
+        MWRender::Camera *camera = getCamera();
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (!world || !camera || player.isEmpty())
+            return false;
+
+        // Origin: the next launch point on the vehicle, turned with it
+        osg::Vec3f base;
+        float yaw = player.getRefData().getPosition().rot[2];
+        if (state.mode == Mode::Gunner)
+        {
+            if (!findDriver(state.driverName, base, yaw))
+                base = player.getRefData().getPosition().asVec3();
+        }
+        else
+            base = player.getRefData().getPosition().asVec3();
+
+        osg::Vec3f offset(0.f, 0.f, state.height);
+        if (!state.launchOffsets.empty())
+        {
+            offset = state.launchOffsets[state.nextLaunch % state.launchOffsets.size()];
+            state.nextLaunch++;
+        }
+        osg::Quat turn(yaw, osg::Vec3f(0, 0, -1));
+        position = base + turn * offset;
+
+        // Target: whatever is under the crosshair, up to 20000 units out
+        osg::Vec3d focal, cameraPos;
+        camera->getPosition(focal, cameraPos);
+        osg::Quat look = osg::Quat(camera->getPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(camera->getYaw(), osg::Vec3d(0, 0, 1));
+        osg::Vec3f forward = look * osg::Vec3f(0, 1, 0);
+        osg::Vec3f from = cameraPos;
+        osg::Vec3f to = from + forward * 20000.f;
+        MWPhysics::RayCastingResult hit = world->getRayCasting()->castRay(from, to, player);
+        osg::Vec3f target = hit.mHit ? hit.mHitPos : to;
+
+        osg::Vec3f direction = target - position;
+        if (direction.length2() < 1.f)
+            direction = forward;
+        orientation.makeRotate(osg::Vec3f(0, 1, 0), direction);
+        return true;
+    }
+}

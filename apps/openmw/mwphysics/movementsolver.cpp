@@ -188,7 +188,9 @@ namespace MWPhysics
             velocity *= 1.f-(fStromWalkMult * (angleDegrees/180.f));
         }
 
-        Stepper stepper(collisionWorld, colobj);
+        // Custom client addition: the local player can step higher while driving a vehicle
+        const float stepSizeUp = (physicActor->getPtr().getCellRef().getRefId() == "player") ? getPlayerStepSizeUp() : sStepSizeUp;
+        Stepper stepper(collisionWorld, colobj, stepSizeUp);
         osg::Vec3f origVelocity = velocity;
         osg::Vec3f newPosition = actor.mPosition;
         /*
@@ -248,7 +250,7 @@ namespace MWPhysics
             float hitHeight = tracer.mHitPoint.z() - tracer.mEndPos.z() + halfExtents.z();
             osg::Vec3f oldPosition = newPosition;
             bool usedStepLogic = false;
-            if (hitHeight < sStepSizeUp && !isActor(tracer.mHitObject))
+            if (hitHeight < stepSizeUp && !isActor(tracer.mHitObject))
             {
                 // Try to step up onto it.
                 // NOTE: this modifies newPosition and velocity on its own if successful

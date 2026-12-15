@@ -1,5 +1,8 @@
 #include "weaponanimation.hpp"
 
+#include "../mwmp/CustomClient.hpp"
+#include "../mwmechanics/actorutil.hpp"
+
 #include <osg/MatrixTransform>
 
 #include <components/resource/resourcesystem.hpp>
@@ -194,6 +197,10 @@ void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength)
         */
         if (localAttack)
         {
+            // Custom client addition: in a vehicle, shots leave the vehicle and fly to the crosshair
+            if (actor == MWMechanics::getPlayer())
+                mwmp::CustomClient::getLaunchOverride(launchPos, orient);
+
             localAttack->projectileOrigin.origin[0] = launchPos.x();
             localAttack->projectileOrigin.origin[1] = launchPos.y();
             localAttack->projectileOrigin.origin[2] = launchPos.z();
@@ -265,6 +272,10 @@ void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength)
         */
         if (localAttack)
         {
+            // Custom client addition: in a vehicle, shots leave the vehicle and fly to the crosshair
+            if (actor == MWMechanics::getPlayer())
+                mwmp::CustomClient::getLaunchOverride(launchPos, orient);
+
             localAttack->projectileOrigin.origin[0] = launchPos.x();
             localAttack->projectileOrigin.origin[1] = launchPos.y();
             localAttack->projectileOrigin.origin[2] = launchPos.z();

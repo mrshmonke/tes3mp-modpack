@@ -90,7 +90,33 @@ namespace MWRender
         void calculateDeferredRotation();
         void updateStandingPreviewMode();
 
+        /*
+            Start of custom client addition: vehicle camera
+
+            While a vehicle is active, the camera chases a focus point (the local player, or the
+            vehicle's driver for a gunner) from mVehicleDistance back and mVehicleHeight up,
+            smoothed, with the mouse orbiting and the wheel zooming as usual
+        */
+        bool mVehicleMode = false;
+        bool mVehicleHasFocus = false;
+        bool mVehicleWasFirstPerson = false;
+        bool mVehicleCrosshairWas = false;
+        float mVehicleDistance = 900.f;
+        float mVehicleHeight = 400.f;
+        osg::Vec3d mVehicleFocus;
+        osg::Vec3d mVehicleSmoothed;
+        bool mVehicleSmoothedValid = false;
+        osg::Vec3d getVehicleTarget() const;
+        /*
+            End of custom client addition
+        */
+
     public:
+        // Custom client addition: vehicle camera
+        void setVehicleMode(bool enabled, float distance, float height);
+        void setVehicleFocus(bool hasFocus, const osg::Vec3d& focus = osg::Vec3d());
+        bool isVehicleMode() const { return mVehicleMode; }
+
         Camera(osg::Camera* camera);
         ~Camera();
 

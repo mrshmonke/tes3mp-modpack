@@ -1,5 +1,7 @@
 #include "camera.hpp"
 
+#include <cmath>
+
 #include <osg/Camera>
 
 #include <components/misc/mathutil.hpp>
@@ -101,8 +103,69 @@ namespace MWRender
         mCamera->removeUpdateCallback(mUpdateCallback);
     }
 
+    /*
+        Start of custom client addition: vehicle camera
+    */
+    osg::Vec3d Camera::getVehicleTarget() const
+    {
+        osg::Vec3d base = mVehicleFocus;
+        if (!mVehicleHasFocus)
+        {
+            if (mTrackingPtr.isEmpty())
+                return osg::Vec3d();
+            base = mTrackingPtr.getRefData().getPosition().asVec3();
+        }
+        return base + osg::Vec3d(0, 0, mVehicleHeight);
+    }
+
+    void Camera::setVehicleMode(bool enabled, float distance, float height)
+    {
+        if (enabled)
+        {
+            mVehicleDistance = osg::clampBetween(distance, 0.f, 4000.f);
+            mVehicleHeight = height;
+            if (!mVehicleMode)
+            {
+                mVehicleWasFirstPerson = mFirstPersonView;
+                mVehicleCrosshairWas = mShowCrosshairInThirdPersonMode;
+                mVehicleSmoothedValid = false;
+                mVehicleMode = true;
+                mShowCrosshairInThirdPersonMode = true;
+                if (mFirstPersonView)
+                {
+                    mFirstPersonView = false;
+                    processViewChange();
+                }
+            }
+        }
+        else if (mVehicleMode)
+        {
+            mVehicleMode = false;
+            mVehicleHasFocus = false;
+            mShowCrosshairInThirdPersonMode = mVehicleCrosshairWas;
+            if (mVehicleWasFirstPerson != mFirstPersonView)
+            {
+                mFirstPersonView = mVehicleWasFirstPerson;
+                processViewChange();
+            }
+        }
+    }
+
+    void Camera::setVehicleFocus(bool hasFocus, const osg::Vec3d& focus)
+    {
+        mVehicleHasFocus = hasFocus;
+        mVehicleFocus = focus;
+    }
+    /*
+        End of custom client addition
+    */
+
     osg::Vec3d Camera::getFocalPoint() const
     {
+        // Custom client addition: vehicle camera
+        if (mVehicleMode)
+            return mVehicleSmoothedValid ? mVehicleSmoothed : getVehicleTarget();
+
         if (!mTrackingNode)
             return osg::Vec3d();
         osg::NodePathList nodepaths = mTrackingNode->getParentalNodePaths();
@@ -230,6 +293,25 @@ namespace MWRender
         else
             mRoll = mHeadBobbingOffset = 0;
 
+        /*
+            Start of custom client addition: vehicle camera, smoothed chase of the focus point
+        */
+        if (mVehicleMode)
+        {
+            osg::Vec3d target = getVehicleTarget();
+            if (!mVehicleSmoothedValid || (target - mVehicleSmoothed).length() > 3000.0)
+                mVehicleSmoothed = target;
+            else
+            {
+                double k = 1.0 - std::exp(-10.0 * duration);
+                mVehicleSmoothed += (target - mVehicleSmoothed) * k;
+            }
+            mVehicleSmoothedValid = true;
+        }
+        /*
+            End of custom client addition
+        */
+
         updateFocalPointOffset(duration);
         updatePosition();
 
@@ -248,6 +330,22 @@ namespace MWRender
         mFocalPointAdjustment = osg::Vec3d();
         if (isFirstPerson())
             return;
+
+        // Custom client addition: vehicle camera
+        if (mVehicleMode)
+        {
+            const auto* vehicleRayCasting = MWBase::Environment::get().getWorld()->getRayCasting();
+            const float vehicleObstacleLimit = 5.0f;
+            mCameraDistance = mVehicleDistance;
+            if (mCameraDistance < 1.f)
+                return;
+            osg::Vec3d vehicleFocal, vehicleCam;
+            getPosition(vehicleFocal, vehicleCam);
+            MWPhysics::RayCastingResult hit = vehicleRayCasting->castSphere(vehicleFocal, vehicleCam, vehicleObstacleLimit);
+            if (hit.mHit)
+                mCameraDistance = std::max(150.f, static_cast<float>((hit.mHitPos + hit.mHitNormal * vehicleObstacleLimit - vehicleFocal).length()));
+            return;
+        }
 
         const float cameraObstacleLimit = 5.0f;
         const float focalObstacleLimit = 10.f;
@@ -346,6 +444,10 @@ namespace MWRender
 
     void Camera::toggleViewMode(bool force)
     {
+        // Custom client addition: no first person while in a vehicle
+        if (mVehicleMode)
+            return;
+
         // Changing the view will stop all playing animations, so if we are playing
         // anything important, queue the view change for later
         if (!mAnimation->upperBodyReady() && !force)
@@ -446,6 +548,13 @@ namespace MWRender
 
     void Camera::adjustCameraDistance(float delta)
     {
+        // Custom client addition: vehicle camera zoom
+        if (mVehicleMode)
+        {
+            mVehicleDistance = osg::clampBetween(mVehicleDistance + delta * 3.f, 300.f, 2500.f);
+            return;
+        }
+
         if (!isFirstPerson())
         {
             if(isNearest() && delta < 0.f && getMode() != Mode::Preview && getMode() != Mode::Vanity)

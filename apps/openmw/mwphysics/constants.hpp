@@ -4,6 +4,10 @@
 namespace MWPhysics
 {
     static constexpr float sStepSizeUp = 34.0f;
+
+    // Custom client addition: the local player's step height, raised while driving a vehicle
+    float getPlayerStepSizeUp();
+    void setPlayerStepSizeUp(float value);
     static constexpr float sStepSizeDown = 62.0f;
 
     static constexpr float sMinStep = 10.0f; // hack to skip over tiny unwalkable slopes

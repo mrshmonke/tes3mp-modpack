@@ -1,5 +1,7 @@
 #include "stepper.hpp"
 
+#include <atomic>
+
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 
@@ -9,6 +11,11 @@
 
 namespace MWPhysics
 {
+    // Custom client addition: the local player's step height
+    static std::atomic<float> sPlayerStepSizeUp{sStepSizeUp};
+    float getPlayerStepSizeUp() { return sPlayerStepSizeUp.load(); }
+    void setPlayerStepSizeUp(float value) { sPlayerStepSizeUp.store(value); }
+
     static bool canStepDown(const ActorTracer &stepper)
     {
         if (!stepper.mHitObject)
@@ -20,9 +27,10 @@ namespace MWPhysics
         return stepper.mHitObject->getBroadphaseHandle()->m_collisionFilterGroup != CollisionType_Actor;
     }
 
-    Stepper::Stepper(const btCollisionWorld *colWorld, const btCollisionObject *colObj)
+    Stepper::Stepper(const btCollisionWorld *colWorld, const btCollisionObject *colObj, float stepSizeUp)
         : mColWorld(colWorld)
         , mColObj(colObj)
+        , mStepSizeUp(stepSizeUp)
     {
     }
 
@@ -34,13 +42,13 @@ namespace MWPhysics
         // Stairstepping algorithms work by moving up to avoid the step, moving forwards, then moving back down onto the ground.
         // This algorithm has a couple of minor problems, but they don't cause problems for sane geometry, and just prevent stepping on insane geometry.
 
-        mUpStepper.doTrace(mColObj, position, position+osg::Vec3f(0.0f,0.0f,sStepSizeUp), mColWorld);
+        mUpStepper.doTrace(mColObj, position, position+osg::Vec3f(0.0f,0.0f,mStepSizeUp), mColWorld);
 
         float upDistance = 0;
         if(!mUpStepper.mHitObject)
-            upDistance = sStepSizeUp;
-        else if(mUpStepper.mFraction*sStepSizeUp > sCollisionMargin)
-            upDistance = mUpStepper.mFraction*sStepSizeUp - sCollisionMargin;
+            upDistance = mStepSizeUp;
+        else if(mUpStepper.mFraction*mStepSizeUp > sCollisionMargin)
+            upDistance = mUpStepper.mFraction*mStepSizeUp - sCollisionMargin;
         else
         {
             return false;
@@ -76,9 +84,9 @@ namespace MWPhysics
             }
             else if(attempt == 3)
             {
-                if(upDistance > sStepSizeUp)
+                if(upDistance > mStepSizeUp)
                 {
-                    upDistance = sStepSizeUp;
+                    upDistance = mStepSizeUp;
                     tracerPos = position + osg::Vec3f(0.0f, 0.0f, upDistance);
                 }
                 moveDistance = sMinStep2;

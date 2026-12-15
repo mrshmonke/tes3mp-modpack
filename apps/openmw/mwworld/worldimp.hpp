@@ -191,6 +191,9 @@ namespace MWWorld
             MWWorld::ConstPtr getClosestMarkerFromExteriorPosition( const osg::Vec3f& worldPos, const std::string &id );
 
         public:
+            // Custom client addition
+            MWRender::RenderingManager* getRenderingManager() { return mRendering.get(); }
+
             // FIXME
             void addContainerScripts(const Ptr& reference, CellStore* cell) override;
             void removeContainerScripts(const Ptr& reference) override;

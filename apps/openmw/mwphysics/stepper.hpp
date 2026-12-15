@@ -22,7 +22,10 @@ namespace MWPhysics
         ActorTracer mTracer, mUpStepper, mDownStepper;
 
     public:
-        Stepper(const btCollisionWorld *colWorld, const btCollisionObject *colObj);
+        Stepper(const btCollisionWorld *colWorld, const btCollisionObject *colObj, float stepSizeUp = 34.0f);
+
+        // Custom client addition: per-actor step height
+        float mStepSizeUp;
 
         bool step(osg::Vec3f &position, osg::Vec3f &velocity, float &remainingTime, const bool & onGround, bool firstIteration);
     };
