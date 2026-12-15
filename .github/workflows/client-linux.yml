@@ -1,0 +1,69 @@
+name: Client (Linux)
+
+on:
+  push:
+    branches: [ engine ]
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build ccache git \
+            libboost-filesystem-dev libboost-program-options-dev libboost-system-dev libboost-iostreams-dev \
+            libsdl2-dev libopenal-dev libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
+            libopenscenegraph-dev libunshield-dev libtinyxml-dev liblz4-dev libgl-dev libfreetype-dev zlib1g-dev
+
+      - name: Build CrabNet
+        run: |
+          git clone https://github.com/TES3MP/CrabNet ~/CrabNet-src
+          cd ~/CrabNet-src && git checkout 19e66190e83f53bcdcbcd6513238ed2e54878a21
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCRABNET_ENABLE_DLL=OFF -DCRABNET_ENABLE_SAMPLES=OFF -DCMAKE_INSTALL_PREFIX=$HOME/CrabNet
+          cmake --build build && cmake --install build
+
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: linux-client
+          max-size: 1500M
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DBUILD_OPENMW_MP=OFF -DBUILD_BROWSER=OFF -DBUILD_LAUNCHER=OFF -DBUILD_WIZARD=OFF -DBUILD_OPENCS=OFF \
+            -DBUILD_MWINIIMPORTER=OFF -DBUILD_ESSIMPORTER=OFF -DBUILD_BSATOOL=OFF -DBUILD_ESMTOOL=OFF -DBUILD_NIFTEST=OFF \
+            -DOPENMW_USE_SYSTEM_BULLET=OFF -DOPENMW_USE_SYSTEM_MYGUI=OFF \
+            -DRakNet_INCLUDES=$HOME/CrabNet/include \
+            -DRakNet_LIBRARY_RELEASE=$HOME/CrabNet/lib/libRakNetLibStatic.a \
+            -DRakNet_LIBRARY_DEBUG=$HOME/CrabNet/lib/libRakNetLibStatic.a
+
+      - name: Build client
+        run: cmake --build build --target tes3mp
+
+      - name: Package with bundled libraries
+        run: |
+          mkdir -p pkg/lib
+          cp build/tes3mp pkg/
+          cp -r build/resources pkg/ 2>/dev/null || true
+          cp build/*.cfg build/defaults.bin build/gamecontrollerdb.txt pkg/ 2>/dev/null || true
+          # bundle every shared library except the C runtime and GL/X/audio system libs
+          ldd build/tes3mp | awk '/=> \//{print $3}' | grep -v -E '/(libc|libm|libdl|libpthread|librt|ld-linux|libGL|libGLX|libGLdispatch|libEGL|libX|libxcb|libdrm|libasound|libpulse|libwayland|libstdc\+\+|libgcc_s)[.-]' | xargs -I{} cp -L {} pkg/lib/
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexport LD_LIBRARY_PATH="$HERE/lib:$LD_LIBRARY_PATH"\nexec "$HERE/tes3mp" "$@"\n' > pkg/tes3mp-custom.sh
+          chmod +x pkg/tes3mp-custom.sh
+          cp LICENSE pkg/
+          git rev-parse HEAD > pkg/BUILD.txt
+          ls -la pkg pkg/lib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tes3mp-client-linux
+          path: pkg
+          retention-days: 14

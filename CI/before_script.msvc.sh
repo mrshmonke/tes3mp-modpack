@@ -258,10 +258,10 @@ download() {
 
 			if [ -z $VERBOSE ]; then
 				RET=0
-				curl --silent --retry 10 -Ly 5 -o $FILE $URL || RET=$?
+				curl --silent --fail --retry 10 -Ly 5 -o $FILE $URL || RET=$?
 			else
 				RET=0
-				curl --retry 10 -Ly 5 -o $FILE $URL || RET=$?
+				curl --fail --retry 10 -Ly 5 -o $FILE $URL || RET=$?
 			fi
 
 			if [ $RET -ne 0 ]; then
@@ -342,6 +342,19 @@ if [ -z $VS_VERSION ]; then
 fi
 
 case $VS_VERSION in
+	17|17.0|2022 )
+		GENERATOR="Visual Studio 17 2022"
+		TOOLSET="vc142"
+		MSVC_REAL_VER="17"
+		MSVC_VER="14.2"
+		MSVC_YEAR="2015"
+		MSVC_REAL_YEAR="2019"
+		MSVC_DISPLAY_YEAR="2022"
+		BOOST_VER="1.71.0"
+		BOOST_VER_URL="1_71_0"
+		BOOST_VER_SDK="107100"
+		;;
+
 	16|16.0|2019 )
 		GENERATOR="Visual Studio 16 2019"
 		TOOLSET="vc142"
@@ -792,6 +805,7 @@ printf "OSG 3.6.5... "
 }
 cd $DEPS
 echo
+if [ -z "$SKIP_QT" ]; then
 # Qt
 if [ -z $APPVEYOR ]; then
 	printf "Qt 5.15.0... "
@@ -890,6 +904,7 @@ fi
 		echo Done.
 	fi
 }
+fi
 cd $DEPS
 echo
 # SDL2
@@ -1007,6 +1022,11 @@ if [ ! -z $CI ]; then
 			;;
 		openmw )
 			echo "  Building subproject: OpenMW."
+			add_cmake_opts -DBUILD_OPENMW_MP=no -DBUILD_BROWSER=no -DBUILD_BSATOOL=no -DBUILD_ESMTOOL=no -DBUILD_NIFTEST=no \
+				-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+				-DRakNet_INCLUDES="$RAKNET_ROOT/include" \
+				-DRakNet_LIBRARY_RELEASE="$RAKNET_ROOT/lib/RakNetLibStatic.lib" \
+				-DRakNet_LIBRARY_DEBUG="$RAKNET_ROOT/lib/RakNetLibStatic.lib"
 			add_cmake_opts -DBUILD_ESSIMPORTER=no \
 				-DBUILD_LAUNCHER=no \
 				-DBUILD_MWINIIMPORTER=no \

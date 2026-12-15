@@ -1,0 +1,73 @@
+name: Client (Windows)
+
+on:
+  push:
+    branches: [ engine ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: "true"
+      STEP: openmw
+      SKIP_QT: "1"
+      RAKNET_ROOT: C:/crabnet
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache CrabNet and prebuilt dependencies
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:/crabnet
+            deps
+          key: win-deps-v1-${{ hashFiles('CI/before_script.msvc.sh') }}
+
+      - name: Build CrabNet (network library, same as TES3MP 0.8.1)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/TES3MP/CrabNet /c/crabnet-src
+          cd /c/crabnet-src
+          git checkout 19e66190e83f53bcdcbcd6513238ed2e54878a21
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCRABNET_ENABLE_DLL=OFF -DCRABNET_ENABLE_SAMPLES=OFF -DCMAKE_INSTALL_PREFIX=C:/crabnet
+          cmake --build build --config Release
+          cmake --install build --config Release
+          find /c/crabnet -maxdepth 3 | head -20
+
+      - name: Configure (downloads prebuilt dependencies)
+        run: |
+          CI/before_script.msvc.sh -c Release -p Win64 -v 2022 -k -V -N
+          ls -d MSVC2022_64_Ninja*
+
+      - name: Build client
+        run: |
+          cd MSVC2022_64_Ninja*
+          source activate_msvc.sh
+          ninja tes3mp
+
+      - name: Package
+        run: |
+          B=$(ls -d MSVC2022_64_Ninja* | head -1)
+          mkdir -p pkg
+          cp "$B"/tes3mp.exe pkg/
+          cp "$B"/*.dll pkg/ 2>/dev/null || true
+          cp -r "$B"/osgPlugins-3.6.5 pkg/ 2>/dev/null || true
+          cp -r "$B"/resources pkg/ 2>/dev/null || true
+          cp "$B"/*.cfg pkg/ 2>/dev/null || true
+          cp "$B"/defaults.bin "$B"/gamecontrollerdb.txt pkg/ 2>/dev/null || true
+          cp LICENSE pkg/
+          git rev-parse HEAD > pkg/BUILD.txt
+          ls -la pkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tes3mp-client-windows
+          path: pkg
+          retention-days: 14
