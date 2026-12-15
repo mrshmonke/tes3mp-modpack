@@ -1,12 +1,13 @@
 {
-  "version": "20261212-213410",
+  "version": "20261214-183903",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
     "BigDawg.esp",
     "Dorm.esp",
     "Shiny.esp",
-    "Wilds.esp"
+    "Wilds.esp",
+    "Saucer.esp"
   ],
   "files": [],
   "dataDirs": [
@@ -123,10 +124,10 @@
       "order": 10,
       "files": [
         {
-          "name": "pack-349d174471d1.zip",
-          "sha256": "7ff51d0a0bf8bb524a5336c1687879d3db292e3ed24e2d4829ad197a24ae43af",
-          "size": 1109918,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-349d174471d1/pack-349d174471d1.zip"
+          "name": "pack-cfa92fccd7d0.zip",
+          "sha256": "33a7462bd25b9e845ef35f975119bdb5111d34983a79dbfbbb197974db22e9e6",
+          "size": 1158904,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-cfa92fccd7d0/pack-cfa92fccd7d0.zip"
         }
       ]
     },
