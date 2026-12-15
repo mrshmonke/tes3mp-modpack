@@ -417,14 +417,25 @@ void DedicatedPlayer::setCell()
     // update has been called
     setPtr(world->moveObject(ptr, cellStore, position.pos[0], position.pos[1], position.pos[2]));
 
-    // Remove the marker entirely if this player has moved to an interior that is inactive for us
-    if (!cell.isExterior() && !Main::get().getCellController()->isActiveWorldCell(cell))
+    /*
+        Start of custom client change: live player dots
+
+        Players in an interior that is inactive for us used to lose their marker. Now their
+        marker is shown at the entrance of that interior instead, if it has one.
+    */
+    osg::Vec3f entrance;
+    if (!cell.isExterior() && !Main::get().getCellController()->isActiveWorldCell(cell) && !getEntrancePosition(entrance))
         removeMarker();
-    // Otherwise, update their marker so the player shows up in the right cell on the world map
     else
     {
+        // The marker's cell may have changed, so remove and re-add it
+        removeMarker();
+        marker = Main::get().getGUIController()->createMarker(guid);
         enableMarker();
     }
+    /*
+        End of custom client change
+    */
 
     // If this player is now in a cell that we are the local authority over, we should send them all
     // NPC data in that cell
@@ -562,6 +573,62 @@ void DedicatedPlayer::updateMarker()
         gui->mPlayerMarkers.addMarker(marker, true);
     }
 }
+
+/*
+    Start of custom client addition: live player dots
+*/
+bool DedicatedPlayer::getEntrancePosition(osg::Vec3f& result)
+{
+    if (cell.isExterior())
+        return false;
+
+    if (entranceCellName != cell.mName)
+    {
+        entranceCellName = cell.mName;
+        hasEntrance = false;
+        MWBase::World *world = MWBase::Environment::get().getWorld();
+        try
+        {
+            MWWorld::CellStore *interior = world->getInterior(cell.mName);
+            if (interior)
+                hasEntrance = world->findInteriorPositionInWorldSpace(interior, entrancePos);
+        }
+        catch (std::exception&)
+        {
+            hasEntrance = false;
+        }
+    }
+
+    if (hasEntrance)
+        result = entrancePos;
+    return hasEntrance;
+}
+
+bool DedicatedPlayer::refreshMarker()
+{
+    if (!markerEnabled)
+        return false;
+
+    GUIController* gui = Main::get().getGUIController();
+    ESM::CustomMarker newMarker = gui->createMarker(guid);
+
+    if (newMarker == marker)
+        return false;
+
+    // Ignore tiny movements so the map isn't redrawn for every footstep
+    if (newMarker.mCell == marker.mCell && newMarker.mNote == marker.mNote &&
+        std::abs(newMarker.mWorldX - marker.mWorldX) < 24.f && std::abs(newMarker.mWorldY - marker.mWorldY) < 24.f)
+        return false;
+
+    if (gui->mPlayerMarkers.contains(marker))
+        gui->mPlayerMarkers.deleteMarker(marker, false);
+    marker = newMarker;
+    gui->mPlayerMarkers.addMarker(marker, false);
+    return true;
+}
+/*
+    End of custom client addition
+*/
 
 void DedicatedPlayer::enableMarker()
 {

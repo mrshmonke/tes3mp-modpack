@@ -395,6 +395,7 @@ namespace MWGui
         LocalMapBase::updatePlayerMarkers();
 
         mwmp::Main::get().getGUIController()->updateGlobalMapMarkerTooltips(this);
+        mwmp::Main::get().getGUIController()->updateGlobalMapPlayerDots(this);
     }
     /*
         End of tes3mp addition

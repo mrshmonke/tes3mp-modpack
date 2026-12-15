@@ -13,6 +13,7 @@
 #include "../mwworld/manualref.hpp"
 
 #include <map>
+#include <osg/Vec3f>
 #include <RakNetTypes.h>
 
 namespace MWMechanics
@@ -55,6 +56,18 @@ namespace mwmp
         void removeMarker();
         void enableMarker();
 
+        /*
+            Start of custom client addition: live player dots
+        */
+        // Move this player's map marker to their latest synced position without
+        // firing a marker event; returns true if the marker actually moved
+        bool refreshMarker();
+        // Exterior world position of the door leading into the interior this player is in
+        bool getEntrancePosition(osg::Vec3f& result);
+        /*
+            End of custom client addition
+        */
+
         void createReference(const std::string& recId);
         void deleteReference();
 
@@ -75,6 +88,11 @@ namespace mwmp
 
         ESM::CustomMarker marker;
         bool markerEnabled;
+
+        // Custom client addition: cached entrance of the interior this player is in
+        std::string entranceCellName;
+        bool hasEntrance = false;
+        osg::Vec3f entrancePos;
 
         std::string previousRace;
         std::string previousCreatureRefId;

@@ -12,6 +12,7 @@
 #include "DedicatedPlayer.hpp"
 
 #include <map>
+#include <vector>
 #include <RakNetTypes.h>
 
 namespace MWMechanics
@@ -40,6 +41,10 @@ namespace mwmp
         static bool isDedicatedPlayer(const MWWorld::Ptr &ptr);
 
         static void enableMarkers(const ESM::Cell& cell);
+
+        // Custom client addition: returns true if any player's map marker moved
+        static bool refreshMarkers();
+        static std::vector<RakNet::RakNetGUID> getPlayerGuids();
 
         static void clearHitAttemptActorId(int actorId);
 

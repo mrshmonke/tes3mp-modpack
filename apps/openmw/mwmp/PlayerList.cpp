@@ -33,6 +33,33 @@ void PlayerList::update(float dt)
     }
 }
 
+/*
+    Start of custom client addition: live player dots
+*/
+std::vector<RakNet::RakNetGUID> PlayerList::getPlayerGuids()
+{
+    std::vector<RakNet::RakNetGUID> guids;
+    for (auto &playerEntry : playerList)
+        if (playerEntry.second != nullptr)
+            guids.push_back(playerEntry.first);
+    return guids;
+}
+
+bool PlayerList::refreshMarkers()
+{
+    bool changed = false;
+    for (auto &playerEntry : playerList)
+    {
+        DedicatedPlayer *player = playerEntry.second;
+        if (player != nullptr && player->refreshMarker())
+            changed = true;
+    }
+    return changed;
+}
+/*
+    End of custom client addition
+*/
+
 DedicatedPlayer *PlayerList::newPlayer(RakNet::RakNetGUID guid)
 {
     LOG_APPEND(TimedLog::LOG_INFO, "- Creating new DedicatedPlayer with guid %s", guid.ToString());

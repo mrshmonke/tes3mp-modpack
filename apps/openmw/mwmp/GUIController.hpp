@@ -61,12 +61,17 @@ namespace mwmp
         void updatePlayersMarkers(MWGui::LocalMapBase *localMapBase);
         void updateGlobalMapMarkerTooltips(MWGui::MapWindow *pWindow);
 
+        // Custom client addition: live player dots
+        void updateGlobalMapPlayerDots(MWGui::MapWindow *mapWindow);
+        static MyGUI::Colour getPlayerColour(const std::string &name);
+
         ESM::CustomMarker createMarker(const RakNet::RakNetGUID &guid);
         PlayerMarkerCollection mPlayerMarkers;
     private:
         void setGlobalMapMarkerTooltip(MWGui::MapWindow *mapWindow ,MyGUI::Widget* markerWidget, int x, int y);
 
     private:
+        float mMarkerRefreshTimer = 0.f;
         GUIChat *mChat;
         int keySay;
         int keyChatMode;

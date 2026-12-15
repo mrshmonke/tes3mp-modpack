@@ -349,6 +349,9 @@ namespace MWGui
 
         std::map<std::pair<int, int>, MyGUI::Widget*> mGlobalMapMarkers;
 
+        // Custom client addition: live player dots on the world map
+        std::vector<MyGUI::Widget*> mGlobalPlayerDots;
+
         EditNoteDialog mEditNoteDialog;
         ESM::CustomMarker mEditingMarker;
 

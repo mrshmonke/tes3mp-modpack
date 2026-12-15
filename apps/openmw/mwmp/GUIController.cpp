@@ -20,6 +20,8 @@
 #include "../mwbase/inputmanager.hpp"
 
 #include "../mwgui/mapwindow.hpp"
+#include <osg/Image>
+#include "../mwrender/globalmap.hpp"
 
 #include "../mwworld/worldimp.hpp"
 #include "../mwworld/player.hpp"
@@ -34,6 +36,10 @@
 #include "LocalPlayer.hpp"
 #include "DedicatedPlayer.hpp"
 #include "PlayerList.hpp"
+#include "CellController.hpp"
+
+#include <cmath>
+#include <components/esm/loadland.hpp>
 
 
 mwmp::GUIController::GUIController(): mInputBox(0), mListBox(0)
@@ -221,11 +227,117 @@ bool mwmp::GUIController::getChatEditState()
     return mChat->editState;
 }
 
+class MarkerWidget: public MyGUI::Widget
+{
+MYGUI_RTTI_DERIVED(MarkerWidget)
+
+public:
+    void setNormalColour(const MyGUI::Colour& colour)
+    {
+        mNormalColour = colour;
+        setColour(colour);
+    }
+
+    void setHoverColour(const MyGUI::Colour& colour)
+    {
+        mHoverColour = colour;
+    }
+
+private:
+    MyGUI::Colour mNormalColour;
+    MyGUI::Colour mHoverColour;
+
+    void onMouseLostFocus(MyGUI::Widget* _new)
+    {
+        setColour(mNormalColour);
+    }
+
+    void onMouseSetFocus(MyGUI::Widget* _old)
+    {
+        setColour(mHoverColour);
+    }
+};
+
 void mwmp::GUIController::update(float dt)
 {
     if (mChat != nullptr)
         mChat->update(dt);
+
+    /*
+        Start of custom client addition: live player dots
+
+        Move other players' map dots to their latest synced positions about 4 times a second
+    */
+    mMarkerRefreshTimer += dt;
+    if (mMarkerRefreshTimer >= 0.25f)
+    {
+        mMarkerRefreshTimer = 0.f;
+        if (PlayerList::refreshMarkers())
+            mPlayerMarkers.eventMarkersChanged();
+    }
+    /*
+        End of custom client addition
+    */
 }
+
+/*
+    Start of custom client addition: live player dots
+*/
+MyGUI::Colour mwmp::GUIController::getPlayerColour(const std::string &name)
+{
+    static const MyGUI::Colour palette[] = {
+        MyGUI::Colour(1.00f, 0.55f, 0.10f), // orange
+        MyGUI::Colour(0.20f, 0.85f, 1.00f), // cyan
+        MyGUI::Colour(1.00f, 0.30f, 0.80f), // magenta
+        MyGUI::Colour(0.55f, 1.00f, 0.25f), // lime
+        MyGUI::Colour(1.00f, 0.95f, 0.30f), // yellow
+        MyGUI::Colour(0.60f, 0.55f, 1.00f), // violet
+        MyGUI::Colour(1.00f, 0.40f, 0.40f), // red
+        MyGUI::Colour(0.30f, 1.00f, 0.75f)  // mint
+    };
+    unsigned int hash = 2166136261u;
+    for (char c : name)
+        hash = (hash ^ static_cast<unsigned char>(c)) * 16777619u;
+    return palette[hash % (sizeof(palette) / sizeof(palette[0]))];
+}
+
+void mwmp::GUIController::updateGlobalMapPlayerDots(MWGui::MapWindow *mapWindow)
+{
+    for (MyGUI::Widget *widget : mapWindow->mGlobalPlayerDots)
+        MyGUI::Gui::getInstance().destroyWidget(widget);
+    mapWindow->mGlobalPlayerDots.clear();
+
+    if (!mapWindow->mGlobalMapRender || !mapWindow->mGlobalMap)
+        return;
+
+    for (auto it = mPlayerMarkers.begin(); it != mPlayerMarkers.end(); ++it)
+    {
+        const ESM::CustomMarker &marker = it->second;
+        if (!marker.mCell.mPaged)
+            continue; // interior coordinates have no place on the world map
+
+        float x, y;
+        mapWindow->mGlobalMapRender->worldPosToImageSpace(marker.mWorldX, marker.mWorldY, x, y);
+        x *= mapWindow->mGlobalMapRender->getWidth();
+        y *= mapWindow->mGlobalMapRender->getHeight();
+
+        const int size = 12;
+        MyGUI::IntCoord coord(static_cast<int>(x) - size / 2, static_cast<int>(y) - size / 2, size, size);
+        MarkerWidget *dot = mapWindow->mGlobalMap->createWidget<MarkerWidget>("CustomMarkerButton", coord, MyGUI::Align::Default);
+        dot->setDepth(1); // Global_MarkerLayer
+        dot->setUserString("ToolTipType", "Layout");
+        dot->setUserString("ToolTipLayout", "TextToolTipOneLine");
+        dot->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(marker.mNote));
+        const MyGUI::Colour colour = getPlayerColour(marker.mNote);
+        dot->setNormalColour(colour);
+        dot->setHoverColour(MyGUI::Colour(1.f, 1.f, 1.f));
+        dot->setNeedMouseFocus(true);
+        mapWindow->mGlobalPlayerDots.push_back(dot);
+    }
+}
+/*
+    End of custom client addition
+*/
 
 void mwmp::GUIController::processCustomMessageBoxInput(int pressedButton)
 {
@@ -260,36 +372,7 @@ void mwmp::GUIController::WM_UpdateVisible(MWGui::GuiMode mode)
     }
 }
 
-class MarkerWidget: public MyGUI::Widget
-{
-MYGUI_RTTI_DERIVED(MarkerWidget)
 
-public:
-    void setNormalColour(const MyGUI::Colour& colour)
-    {
-        mNormalColour = colour;
-        setColour(colour);
-    }
-
-    void setHoverColour(const MyGUI::Colour& colour)
-    {
-        mHoverColour = colour;
-    }
-
-private:
-    MyGUI::Colour mNormalColour;
-    MyGUI::Colour mHoverColour;
-
-    void onMouseLostFocus(MyGUI::Widget* _new)
-    {
-        setColour(mNormalColour);
-    }
-
-    void onMouseSetFocus(MyGUI::Widget* _old)
-    {
-        setColour(mHoverColour);
-    }
-};
 
 ESM::CustomMarker mwmp::GUIController::createMarker(const RakNet::RakNetGUID &guid)
 {
@@ -304,6 +387,28 @@ ESM::CustomMarker mwmp::GUIController::createMarker(const RakNet::RakNetGUID &gu
     mEditingMarker.mNote = player->npc.mName;
 
     const ESM::Cell *playerCell = &player->cell;
+
+    /*
+        Start of custom client addition: live player dots
+
+        A player inside an interior we aren't in is shown at that interior's entrance
+    */
+    osg::Vec3f entrance;
+    if (!playerCell->isExterior() && !Main::get().getCellController()->isActiveWorldCell(*playerCell) &&
+        player->getEntrancePosition(entrance))
+    {
+        mEditingMarker.mNote = player->npc.mName + " (inside " + playerCell->mName + ")";
+        mEditingMarker.mWorldX = entrance.x();
+        mEditingMarker.mWorldY = entrance.y();
+        mEditingMarker.mCell.mPaged = true;
+        mEditingMarker.mCell.mWorldspace = ESM::CellId::sDefaultWorldspace;
+        mEditingMarker.mCell.mIndex.mX = static_cast<int>(std::floor(entrance.x() / ESM::Land::REAL_SIZE));
+        mEditingMarker.mCell.mIndex.mY = static_cast<int>(std::floor(entrance.y() / ESM::Land::REAL_SIZE));
+        return mEditingMarker;
+    }
+    /*
+        End of custom client addition
+    */
 
     mEditingMarker.mCell = player->cell.mCellId;
 
@@ -359,7 +464,7 @@ void mwmp::GUIController::updatePlayersMarkers(MWGui::LocalMapBase *localMapBase
                 markerWidget->setUserString("ToolTipType", "Layout");
                 markerWidget->setUserString("ToolTipLayout", "TextToolTipOneLine");
                 markerWidget->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(marker.mNote));
-                markerWidget->setNormalColour(MyGUI::Colour(0.6f, 0.6f, 0.6f));
+                markerWidget->setNormalColour(getPlayerColour(marker.mNote)); // custom client: per-player colour
                 markerWidget->setHoverColour(MyGUI::Colour(1.0f, 1.0f, 1.0f));
                 markerWidget->setUserData(marker);
                 markerWidget->setNeedMouseFocus(true);

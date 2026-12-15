@@ -11,7 +11,7 @@ void PlayerMarkerCollection::addMarker(const ESM::CustomMarker &marker, bool tri
         eventMarkersChanged();
 }
 
-void PlayerMarkerCollection::deleteMarker(const ESM::CustomMarker &marker)
+void PlayerMarkerCollection::deleteMarker(const ESM::CustomMarker &marker, bool triggerEvent)
 {
     std::pair<ContainerType::iterator, ContainerType::iterator> range = mMarkers.equal_range(marker.mCell);
 
@@ -20,7 +20,8 @@ void PlayerMarkerCollection::deleteMarker(const ESM::CustomMarker &marker)
         if (it->second == marker)
         {
             mMarkers.erase(it);
-            eventMarkersChanged();
+            if (triggerEvent)
+                eventMarkersChanged();
             return;
         }
     }

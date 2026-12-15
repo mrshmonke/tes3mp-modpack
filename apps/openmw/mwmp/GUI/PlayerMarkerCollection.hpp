@@ -16,7 +16,7 @@ namespace mwmp
     public:
 
         void addMarker(const ESM::CustomMarker &marker, bool triggerEvent = true);
-        void deleteMarker(const ESM::CustomMarker &marker);
+        void deleteMarker(const ESM::CustomMarker &marker, bool triggerEvent = true);
         void updateMarker(const ESM::CustomMarker &marker, const std::string &newNote);
 
         void clear();
