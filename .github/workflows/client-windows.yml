@@ -68,6 +68,9 @@ jobs:
           cp "$B"/*.dll pkg/ 2>/dev/null || true
           cp -r "$B"/osgPlugins-3.6.5 pkg/ 2>/dev/null || true
           cp -r "$B"/resources pkg/ 2>/dev/null || true
+          # The server only lets in clients whose version file names the stock 0.8.1 commit (it is part of the
+          # connection password), so ship the stock version file; the real build commit is in BUILD.txt
+          cp CI/stock-0.8.1-version pkg/resources/version
           cp "$B"/*.cfg pkg/ 2>/dev/null || true
           cp "$B"/defaults.bin "$B"/gamecontrollerdb.txt pkg/ 2>/dev/null || true
           cp LICENSE pkg/

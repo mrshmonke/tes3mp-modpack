@@ -60,6 +60,9 @@ jobs:
           mkdir -p pkg/lib
           cp build/tes3mp pkg/
           cp -r build/resources pkg/ 2>/dev/null || true
+          # The server only lets in clients whose version file names the stock 0.8.1 commit (it is part of the
+          # connection password), so ship the stock version file; the real build commit is in BUILD.txt
+          cp CI/stock-0.8.1-version pkg/resources/version
           cp build/*.cfg build/defaults.bin build/gamecontrollerdb.txt pkg/ 2>/dev/null || true
           # bundle every shared library except the C runtime and GL/X/audio system libs
           ldd build/tes3mp | awk '/=> \//{print $3}' | grep -v -E '/(libc|libm|libdl|libpthread|librt|ld-linux|libGL|libGLX|libGLdispatch|libEGL|libX|libxcb|libdrm|libasound|libpulse|libwayland|libstdc\+\+|libgcc_s)[.-]' | xargs -I{} cp -L {} pkg/lib/
