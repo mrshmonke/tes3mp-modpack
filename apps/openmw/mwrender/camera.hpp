@@ -107,6 +107,11 @@ namespace MWRender
         osg::Vec3d mVehicleSmoothed;
         bool mVehicleSmoothedValid = false;
         osg::Vec3d getVehicleTarget() const;
+
+        // Custom client addition: a scripted cutscene view overrides everything else
+        bool mScriptedView = false;
+        osg::Vec3d mScriptedPos;
+        osg::Vec3d mScriptedTarget;
         /*
             End of custom client addition
         */
@@ -116,6 +121,8 @@ namespace MWRender
         void setVehicleMode(bool enabled, float distance, float height);
         void setVehicleFocus(bool hasFocus, const osg::Vec3d& focus = osg::Vec3d());
         bool isVehicleMode() const { return mVehicleMode; }
+        void setScriptedView(bool enabled, const osg::Vec3d& position = osg::Vec3d(), const osg::Vec3d& target = osg::Vec3d());
+        bool isScriptedView() const { return mScriptedView; }
 
         Camera(osg::Camera* camera);
         ~Camera();

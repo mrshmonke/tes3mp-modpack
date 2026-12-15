@@ -22,6 +22,11 @@
       mm hud <text>                                         one-line vehicle HUD under the crosshair
       mm hud off                                            hide it
       mm off                                                leave vehicle mode
+      mm cam <seconds> <x y z tx ty tz> [...]               scripted camera through keys (position, look-at),
+                                                            eased, holding the last key until "mm cam off"
+      mm camrel <seconds> <x y z tx ty tz> [...]            the same, relative to the player (x right, y forward, z up)
+      mm letterbox on [fraction] / mm letterbox off         cinematic bars (default 0.12 of the screen each)
+      mm say <seconds> <text>                               subtitle line at the bottom
 */
 
 #include <string>

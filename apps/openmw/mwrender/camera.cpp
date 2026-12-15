@@ -200,6 +200,13 @@ namespace MWRender
 
     void Camera::getPosition(osg::Vec3d &focal, osg::Vec3d &camera) const
     {
+        // Custom client addition: scripted cutscene view
+        if (mScriptedView)
+        {
+            focal = mScriptedTarget;
+            camera = mScriptedPos;
+            return;
+        }
         focal = getFocalPoint();
         osg::Vec3d offset(0,0,0);
         if (!isFirstPerson())
@@ -210,8 +217,25 @@ namespace MWRender
         camera = focal + offset;
     }
 
+    // Custom client addition: scripted cutscene view
+    void Camera::setScriptedView(bool enabled, const osg::Vec3d& position, const osg::Vec3d& target)
+    {
+        mScriptedView = enabled;
+        mScriptedPos = position;
+        mScriptedTarget = target;
+    }
+
     void Camera::updateCamera(osg::Camera *cam)
     {
+        if (mScriptedView)
+        {
+            osg::Vec3d dir = mScriptedTarget - mScriptedPos;
+            if (dir.length2() < 1e-6)
+                dir = osg::Vec3d(0, 1, 0);
+            cam->setViewMatrixAsLookAt(mScriptedPos, mScriptedPos + dir, osg::Vec3d(0, 0, 1));
+            return;
+        }
+
         osg::Vec3d focal, position;
         getPosition(focal, position);
 
@@ -282,7 +306,7 @@ namespace MWRender
 
         // only show the crosshair in game mode
         MWBase::WindowManager *wm = MWBase::Environment::get().getWindowManager();
-        wm->showCrosshair(!wm->isGuiMode() && mMode != Mode::Preview && mMode != Mode::Vanity
+        wm->showCrosshair(!wm->isGuiMode() && !mScriptedView && mMode != Mode::Preview && mMode != Mode::Vanity
                           && (mFirstPersonView || mShowCrosshairInThirdPersonMode));
 
         if(mMode == Mode::Vanity)

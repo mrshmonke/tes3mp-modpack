@@ -91,6 +91,25 @@ namespace
     State state;
     std::deque<std::string> echoQueue;
 
+    // ---- Cutscenes: scripted camera paths, letterbox bars, subtitles ----
+    struct CameraKey { osg::Vec3d position; osg::Vec3d target; };
+    struct Cutscene
+    {
+        std::vector<CameraKey> keys;
+        float duration = 0.f;
+        float time = 0.f;
+        bool active = false;
+
+        float letterbox = 0.f;        // current bar height, fraction of the screen
+        float letterboxTarget = 0.f;
+        MyGUI::Widget *barTop = nullptr;
+        MyGUI::Widget *barBottom = nullptr;
+
+        MyGUI::TextBox *subtitle = nullptr;
+        float subtitleTime = 0.f;
+    };
+    Cutscene cutscene;
+
     MWWorld::World *getWorldImp()
     {
         return static_cast<MWWorld::World*>(MWBase::Environment::get().getWorld());
@@ -307,6 +326,93 @@ namespace
         setHud("");
     }
 
+    void updateCutscene(float dt)
+    {
+        MWRender::Camera *camera = getCamera();
+
+        if (cutscene.active && camera && !cutscene.keys.empty())
+        {
+            cutscene.time += dt;
+            CameraKey key = cutscene.keys.back();
+            if (cutscene.keys.size() > 1 && cutscene.duration > 0.f && cutscene.time < cutscene.duration)
+            {
+                float t = cutscene.time / cutscene.duration * (cutscene.keys.size() - 1);
+                size_t i = std::min(static_cast<size_t>(t), cutscene.keys.size() - 2);
+                float f = t - i;
+                f = f * f * (3.f - 2.f * f);   // ease in and out of each key
+                const CameraKey &a = cutscene.keys[i];
+                const CameraKey &b = cutscene.keys[i + 1];
+                key.position = a.position + (b.position - a.position) * f;
+                key.target = a.target + (b.target - a.target) * f;
+            }
+            camera->setScriptedView(true, key.position, key.target);
+        }
+
+        // letterbox bars slide in and out
+        float step = dt * 0.5f;
+        if (cutscene.letterbox < cutscene.letterboxTarget)
+            cutscene.letterbox = std::min(cutscene.letterboxTarget, cutscene.letterbox + step);
+        else if (cutscene.letterbox > cutscene.letterboxTarget)
+            cutscene.letterbox = std::max(cutscene.letterboxTarget, cutscene.letterbox - step);
+
+        MyGUI::IntSize view = MyGUI::RenderManager::getInstance().getViewSize();
+        int bar = static_cast<int>(view.height * cutscene.letterbox);
+        if (bar > 0)
+        {
+            if (!cutscene.barTop)
+            {
+                cutscene.barTop = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>("FullBlackBG", MyGUI::IntCoord(), MyGUI::Align::Default, "HUD");
+                cutscene.barBottom = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>("FullBlackBG", MyGUI::IntCoord(), MyGUI::Align::Default, "HUD");
+                cutscene.barTop->setNeedMouseFocus(false);
+                cutscene.barBottom->setNeedMouseFocus(false);
+            }
+            cutscene.barTop->setCoord(0, 0, view.width, bar);
+            cutscene.barBottom->setCoord(0, view.height - bar, view.width, bar);
+        }
+        else if (cutscene.barTop)
+        {
+            MyGUI::Gui::getInstance().destroyWidget(cutscene.barTop);
+            MyGUI::Gui::getInstance().destroyWidget(cutscene.barBottom);
+            cutscene.barTop = cutscene.barBottom = nullptr;
+        }
+
+        if (cutscene.subtitle)
+        {
+            cutscene.subtitleTime -= dt;
+            if (cutscene.subtitleTime <= 0.f)
+            {
+                MyGUI::Gui::getInstance().destroyWidget(cutscene.subtitle);
+                cutscene.subtitle = nullptr;
+            }
+            else
+            {
+                int y = view.height - std::max(bar, 40) - 50;
+                cutscene.subtitle->setCoord(view.width / 8, y, view.width * 3 / 4, 48);
+            }
+        }
+    }
+
+    void showSubtitle(const std::string &text, float seconds)
+    {
+        if (!cutscene.subtitle)
+        {
+            cutscene.subtitle = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>("SandText", MyGUI::IntCoord(), MyGUI::Align::Default, "HUD");
+            cutscene.subtitle->setTextAlign(MyGUI::Align::Center);
+            cutscene.subtitle->setNeedMouseFocus(false);
+            cutscene.subtitle->setTextShadow(true);
+        }
+        cutscene.subtitle->setCaption(MyGUI::UString(text));
+        cutscene.subtitleTime = seconds;
+    }
+
+    void stopCamera()
+    {
+        cutscene.active = false;
+        cutscene.keys.clear();
+        if (MWRender::Camera *camera = getCamera())
+            camera->setScriptedView(false);
+    }
+
     bool findDriver(const std::string &name, osg::Vec3f &position, float &yaw)
     {
         for (const auto &guid : mwmp::PlayerList::getPlayerGuids())
@@ -405,6 +511,61 @@ namespace mwmp
             return true;
         }
 
+        // mm cam <seconds> <x y z tx ty tz> [...]     absolute world positions
+        // mm camrel <seconds> <x y z tx ty tz> [...]  relative to the player (x right, y forward, z up)
+        // mm cam off
+        if (verb == "cam" || verb == "camrel")
+        {
+            if (tokens.size() > 2 && Misc::StringUtils::ciEqual(tokens[2], "off"))
+            {
+                stopCamera();
+                return true;
+            }
+            osg::Vec3d origin;
+            osg::Quat turn;
+            if (verb == "camrel")
+            {
+                MWWorld::Ptr player = MWMechanics::getPlayer();
+                if (!player.isEmpty())
+                {
+                    origin = player.getRefData().getPosition().asVec3();
+                    turn = osg::Quat(player.getRefData().getPosition().rot[2], osg::Vec3d(0, 0, -1));
+                }
+            }
+            cutscene.keys.clear();
+            cutscene.duration = number(tokens, 2, 0.f);
+            for (size_t i = 3; i + 5 < tokens.size(); i += 6)
+            {
+                CameraKey key;
+                key.position = osg::Vec3d(number(tokens, i, 0.f), number(tokens, i + 1, 0.f), number(tokens, i + 2, 0.f));
+                key.target = osg::Vec3d(number(tokens, i + 3, 0.f), number(tokens, i + 4, 0.f), number(tokens, i + 5, 0.f));
+                if (verb == "camrel")
+                {
+                    key.position = origin + turn * key.position;
+                    key.target = origin + turn * key.target;
+                }
+                cutscene.keys.push_back(key);
+            }
+            cutscene.time = 0.f;
+            cutscene.active = !cutscene.keys.empty();
+            return true;
+        }
+
+        // mm letterbox on [fraction] / mm letterbox off
+        if (verb == "letterbox")
+        {
+            bool on = tokens.size() < 3 || !Misc::StringUtils::ciEqual(tokens[2], "off");
+            cutscene.letterboxTarget = on ? std::max(0.f, std::min(0.25f, number(tokens, 3, 0.12f))) : 0.f;
+            return true;
+        }
+
+        // mm say <seconds> <text>
+        if (verb == "say")
+        {
+            showSubtitle(joinFrom(tokens, 3), number(tokens, 2, 4.f));
+            return true;
+        }
+
         // Unknown "mm" command from a newer server: ignore it quietly
         return true;
     }
@@ -421,6 +582,8 @@ namespace mwmp
             objectList->sendConsoleCommand();
             echoQueue.pop_front();
         }
+
+        updateCutscene(dt);
 
         if (state.mode == Mode::None)
             return;
@@ -451,6 +614,8 @@ namespace mwmp
 
     void CustomClient::reset()
     {
+        stopCamera();
+        cutscene.letterboxTarget = 0.f;
         leaveVehicle();
         echoQueue.clear();
     }
