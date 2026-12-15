@@ -123,6 +123,7 @@ function Sync-Mods {
     Log 'Checking for mod updates...'
     $json = (Invoke-WebRequest -UseBasicParsing -Uri ($ManifestUrl + '?t=' + [DateTime]::UtcNow.Ticks) -Headers @{ 'Cache-Control' = 'no-cache' }).Content
     $m = $json | ConvertFrom-Json
+    $script:Manifest = $m
     $base = $m.baseUrl
     if (-not $base) { $base = $ManifestUrl.Substring(0, $ManifestUrl.LastIndexOf('/') + 1) }
     if (-not $base.EndsWith('/')) { $base += '/' }
@@ -233,6 +234,53 @@ function Sync-Mods {
     Log 'Mods are up to date.'
 }
 
+# ---- Custom client (test build) -------------------------------------------------------------------------------
+# The custom client is a separate copy in custom\<build>. The stock tes3mp.exe is never touched. It is only used when
+# the game is started with the "Test Client" shortcut (play.ps1 -Custom) and the mod list names a client build.
+$CustomRoot = Join-Path $Install 'custom'
+$UseCustom = ($args -contains '-Custom') -or ($env:MM_CUSTOM -eq '1')
+
+function Sync-Client {
+    $m = $script:Manifest
+    if (-not $m -or -not $m.client -or -not $m.client.windows) { return $null }
+    $build = [string]$m.client.build
+    $w = $m.client.windows
+    $dir = Join-Path $CustomRoot $build
+    $marker = Join-Path $dir '.sha256'
+    if ((Test-Path -LiteralPath $marker) -and ((Get-Content -Raw -LiteralPath $marker).Trim() -eq $w.sha256.ToLower()) -and (Test-Path -LiteralPath (Join-Path $dir 'tes3mp.exe'))) {
+        return $dir
+    }
+    [void](New-Item -ItemType Directory -Force -Path $CustomRoot)
+    $zip = Join-Path $CustomRoot "client-$build.zip"
+    Get-File $w.url $zip "the test client (build $build)"
+    if ((Sha256 $zip) -ne $w.sha256.ToLower()) { Remove-Item -Force $zip; throw 'The test client download was damaged. Try again.' }
+    if (Test-Path -LiteralPath $dir) { Remove-Item -Recurse -Force -LiteralPath $dir }
+    [void](New-Item -ItemType Directory -Force -Path $dir)
+    Expand-Mod $zip $dir
+    Remove-Item -Force -LiteralPath $zip
+    [IO.File]::WriteAllText($marker, $w.sha256.ToLower())
+    # keep this build and the one before it, so a bad build can fall back
+    $keep = @(Get-ChildItem -LiteralPath $CustomRoot -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 2 | ForEach-Object { $_.FullName })
+    foreach ($d in (Get-ChildItem -LiteralPath $CustomRoot -Directory)) { if ($keep -notcontains $d.FullName) { Remove-Item -Recurse -Force -LiteralPath $d.FullName -ErrorAction SilentlyContinue } }
+    Log "Test client build $build is ready."
+    return $dir
+}
+
+function Add-CustomShortcut {
+    try {
+        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrowind Multiplayer (Test Client).lnk'
+        if (Test-Path -LiteralPath $lnk) { return }
+        $sh = New-Object -ComObject WScript.Shell
+        $s = $sh.CreateShortcut($lnk)
+        $s.TargetPath = 'powershell.exe'
+        $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Custom'
+        $s.WorkingDirectory = $Install
+        $ico = Join-Path $Install 'tes3mp.exe'; if (Test-Path -LiteralPath $ico) { $s.IconLocation = $ico }
+        $s.Save()
+        Log 'Added the Test Client shortcut to the desktop.'
+    } catch { Log ('Could not add the Test Client shortcut: ' + $_.Exception.Message) }
+}
+
 $host.UI.RawUI.WindowTitle = 'Morrowind Multiplayer'
 # keep this launcher up to date: if a newer one is online, swap it in and start again (once)
 if (-not $env:MM_UPDATED -and $PSCommandPath) {
@@ -243,7 +291,7 @@ if (-not $env:MM_UPDATED -and $PSCommandPath) {
             Move-Item -Force -LiteralPath $new -Destination $PSCommandPath
             Log 'Updated the launcher.'
             $env:MM_UPDATED = '1'
-            & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+            if ($UseCustom) { & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Custom } else { & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath }
             exit $LASTEXITCODE
         }
         Remove-Item -Force -LiteralPath $new -ErrorAction SilentlyContinue
@@ -274,8 +322,24 @@ if ($name) {
 }
 if ($a -and $a.Trim()) { $name = $a.Trim() }
 if ($name) { try { [IO.File]::WriteAllText($NameFile, $name) } catch { } }
+$exe = Join-Path $Install 'tes3mp.exe'; $workDir = $Install; $customDir = $null
+if ($script:Manifest -and $script:Manifest.client) { Add-CustomShortcut }
+if ($UseCustom) {
+    try { $customDir = Sync-Client } catch { Log ('Test client: ' + $_.Exception.Message) }
+    if ($customDir) {
+        # same settings as the normal game: copy the stock config files next to the test client each time
+        foreach ($f in @('openmw.cfg', 'tes3mp-client-default.cfg', 'settings-default.cfg', 'gamecontrollerdb.txt')) {
+            $src = Join-Path $Install $f
+            if (Test-Path -LiteralPath $src) { Copy-Item -Force -LiteralPath $src -Destination (Join-Path $customDir $f) }
+        }
+        $exe = Join-Path $customDir 'tes3mp.exe'; $workDir = $customDir
+        Log ('Starting the TEST client (build ' + $script:Manifest.client.build + ')...')
+    } else {
+        Log 'No test client is available right now, so starting the normal game.'
+    }
+}
 Log 'Starting the game...'
-$game = Start-Process -FilePath (Join-Path $Install 'tes3mp.exe') -WorkingDirectory $Install -PassThru
+$game = Start-Process -FilePath $exe -WorkingDirectory $workDir -PassThru
 if ($name) {
     Write-Host '  Your name will be typed into the game for you. Leave the game window in front for a moment.' -ForegroundColor Yellow
     try {
@@ -290,4 +354,16 @@ if ($name) {
             Log "Typed the name '$name'."
         }
     } catch { Log ('Could not type the name: ' + $_.Exception.Message) }
+}
+
+# If the test client closed within 30 seconds of starting, it probably crashed: start the normal game instead
+if ($customDir -and $game) {
+    try {
+        $started = Get-Date
+        $game.WaitForExit(30000) | Out-Null
+        if ($game.HasExited -and ((Get-Date) - $started).TotalSeconds -lt 30 -and $game.ExitCode -ne 0) {
+            Log ('The test client closed right away (code ' + $game.ExitCode + '). Starting the normal game instead.')
+            Start-Process -FilePath (Join-Path $Install 'tes3mp.exe') -WorkingDirectory $Install | Out-Null
+        }
+    } catch { }
 }

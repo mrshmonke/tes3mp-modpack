@@ -858,8 +858,13 @@ def extract(archive, dest):
         raise RuntimeError("Unknown archive type: " + os.path.basename(archive))
 
 
+MANIFEST = {}
+
+
 def sync():
     m = json.loads(fetch_text(MANIFEST_URL))
+    MANIFEST.clear()
+    MANIFEST.update(m)
     base = m.get("baseUrl") or MANIFEST_URL.rsplit("/", 1)[0] + "/"
     if not base.endswith("/"):
         base += "/"
@@ -1012,6 +1017,53 @@ def type_name_later(name):
     subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+CUSTOM = os.path.join(INSTALL, "custom")
+USE_CUSTOM = False
+
+
+def sync_custom_client():
+    """the test build of the custom client: manifest "client": {"build": N, "linux": {"url", "sha256"}}, or MM_CLIENT_URL
+    (+ MM_CLIENT_SHA256) to try a build before it is in the manifest. Installs beside the stock client in custom/<build>;
+    the stock TES3MP folder is never touched. Returns the folder, or None."""
+    c = MANIFEST.get("client") or {}
+    lin = c.get("linux") or {}
+    url, sha, build = os.environ.get("MM_CLIENT_URL") or lin.get("url"), os.environ.get("MM_CLIENT_SHA256") or lin.get("sha256"), c.get("build")
+    if not url:
+        return None
+    if not build:
+        build = re.sub(r"[^A-Za-z0-9_.-]", "_", url.rstrip("/").rsplit("/", 1)[-1])
+    dest = os.path.join(CUSTOM, str(build))
+    mark = os.path.join(dest, ".sha256")
+    if not (os.path.exists(os.path.join(dest, "tes3mp-custom.sh")) and (not sha or open(mark).read().strip() == sha.lower())):
+        os.makedirs(CUSTOM, exist_ok=True)
+        tmp = os.path.join(CUSTOM, "download.tar.gz")
+        download(url, tmp, "test client")
+        got = sha256_of(tmp)
+        if sha and got.lower() != sha.lower():
+            os.remove(tmp)
+            raise RuntimeError("the test client download didn't match its checksum")
+        shutil.rmtree(dest, ignore_errors=True)
+        os.makedirs(dest)
+        with tarfile.open(tmp) as t:
+            for mbr in t.getmembers():
+                if mbr.name.startswith("/") or ".." in mbr.name.split("/") or not (mbr.isfile() or mbr.isdir() or mbr.issym()):
+                    raise RuntimeError("unexpected file in the test client download: " + mbr.name)
+            t.extractall(dest)
+        os.remove(tmp)
+        with open(mark, "w") as f:
+            f.write(got.lower())
+        log("Installed test client build %s" % build)
+        # keep the newest two builds
+        olds = sorted((os.path.join(CUSTOM, d) for d in os.listdir(CUSTOM) if os.path.isdir(os.path.join(CUSTOM, d))), key=os.path.getmtime)
+        for d in olds[:-2]:
+            shutil.rmtree(d, ignore_errors=True)
+    # same settings, data paths and server as the stock client
+    for n in ("openmw.cfg", "tes3mp-client-default.cfg", "settings-default.cfg", "gamecontrollerdb.txt"):
+        if os.path.exists(os.path.join(GAME, n)):
+            shutil.copy2(os.path.join(GAME, n), os.path.join(dest, n))
+    return dest
+
+
 def play():
     self_update()
     if not os.path.exists(os.path.join(GAME, "tes3mp.x86_64")):
@@ -1065,8 +1117,23 @@ def play():
             log("Install xdotool to have your name typed in for you (sudo apt install xdotool).")
     log("Starting the game...")
     subprocess.Popen(["bash", "./tes3mp-prelaunch", "tes3mp"], cwd=GAME, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
+    custom = None
+    if USE_CUSTOM:
+        try:
+            custom = sync_custom_client()
+            if not custom:
+                log("No test client is published yet; starting the normal one.")
+        except Exception as e:  # noqa
+            log("Couldn't get the test client (%s); starting the normal one." % e)
     if os.environ.get("MM_NO_START"):
         return 0
+    if custom:
+        type_name_later(name)
+        started = time.time()
+        rc = subprocess.call(["./tes3mp-custom.sh"], cwd=custom, env=dict(env, LD_LIBRARY_PATH=os.path.join(GAME, "lib") + ":" + os.path.join(GAME, "lib-extra")))
+        if rc == 0 or time.time() - started > 30:
+            return rc
+        log("The test client stopped right away (code %s); starting the normal one." % rc)
     type_name_later(name)
     os.chdir(GAME)
     os.execve("./tes3mp.x86_64", ["./tes3mp.x86_64"], dict(env, PWD=GAME))
@@ -1074,6 +1141,7 @@ def play():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    USE_CUSTOM = "--custom" in sys.argv[2:] or os.environ.get("MM_CUSTOM") == "1"
     try:
         if cmd == "play":
             sys.exit(play())
