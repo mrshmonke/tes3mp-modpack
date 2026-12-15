@@ -36,6 +36,7 @@
 #include "LocalPlayer.hpp"
 #include "DedicatedPlayer.hpp"
 #include "PlayerList.hpp"
+#include "CustomClient.hpp"
 #include "CellController.hpp"
 
 #include <cmath>
@@ -152,7 +153,9 @@ void mwmp::GUIController::showCustomMessageBox(const BasePlayer::GUIMessageBox &
 {
     MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
     std::vector<std::string> buttons = splitString(guiMessageBox.buttons);
-    windowManager->interactiveMessageBox(guiMessageBox.label, buttons, false, true);
+    // Custom client addition: "@mm:" labels carry a picture and title shown above the box
+    std::string label = CustomClient::prepareScreen(guiMessageBox.label);
+    windowManager->interactiveMessageBox(label, buttons, false, true);
 }
 
 void mwmp::GUIController::showInputBox(const BasePlayer::GUIMessageBox &guiMessageBox)
@@ -342,6 +345,7 @@ void mwmp::GUIController::updateGlobalMapPlayerDots(MWGui::MapWindow *mapWindow)
 void mwmp::GUIController::processCustomMessageBoxInput(int pressedButton)
 {
     LOG_MESSAGE_SIMPLE(TimedLog::LOG_VERBOSE, "Pressed: %d", pressedButton);
+    CustomClient::closeScreen();
 
     LocalPlayer* localPlayer = Main::get().getLocalPlayer();
     localPlayer->guiMessageBox.data = MyGUI::utility::toString(pressedButton);

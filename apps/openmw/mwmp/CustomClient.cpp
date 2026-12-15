@@ -14,6 +14,7 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_TextBox.h>
+#include <MyGUI_ImageBox.h>
 
 #include <components/misc/stringops.hpp>
 #include <components/openmw-mp/TimedLog.hpp>
@@ -612,8 +613,83 @@ namespace mwmp
             setHud(state.hudText);
     }
 
+    // ---- Custom screens ----
+    namespace
+    {
+        MyGUI::Widget *screenPanel = nullptr;
+    }
+
+    std::string CustomClient::prepareScreen(const std::string &label)
+    {
+        closeScreen();
+        if (label.compare(0, 4, "@mm:") != 0)
+            return label;
+
+        size_t newline = label.find('\n');
+        std::string header = label.substr(4, newline == std::string::npos ? std::string::npos : newline - 4);
+        std::string body = newline == std::string::npos ? "" : label.substr(newline + 1);
+
+        std::string image, title;
+        std::istringstream fields(header);
+        std::string field;
+        while (std::getline(fields, field, ';'))
+        {
+            size_t eq = field.find('=');
+            if (eq == std::string::npos)
+                continue;
+            std::string key = Misc::StringUtils::lowerCase(field.substr(0, eq));
+            std::string value = field.substr(eq + 1);
+            if (key == "image")
+                image = value;
+            else if (key == "title")
+                title = value;
+        }
+
+        MyGUI::IntSize view = MyGUI::RenderManager::getInstance().getViewSize();
+        int width = std::min(view.width * 2 / 3, 900);
+        int imageHeight = image.empty() ? 0 : width / 2;
+        int titleHeight = title.empty() ? 0 : 44;
+        int height = imageHeight + titleHeight + 16;
+        int top = std::max(10, view.height / 2 - height - 60);
+
+        screenPanel = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>("FullBlackBG",
+            MyGUI::IntCoord((view.width - width) / 2, top, width, height), MyGUI::Align::Default, "Popup");
+        screenPanel->setNeedMouseFocus(false);
+        screenPanel->setAlpha(0.9f);
+
+        if (!title.empty())
+        {
+            MyGUI::TextBox *titleBox = screenPanel->createWidget<MyGUI::TextBox>("SandText",
+                MyGUI::IntCoord(8, 6, width - 16, titleHeight - 8), MyGUI::Align::Default);
+            titleBox->setTextAlign(MyGUI::Align::Center);
+            titleBox->setFontHeight(28);
+            titleBox->setCaption(MyGUI::UString(title));
+            titleBox->setNeedMouseFocus(false);
+        }
+        if (!image.empty())
+        {
+            std::replace(image.begin(), image.end(), '/', '\\');
+            MyGUI::ImageBox *picture = screenPanel->createWidget<MyGUI::ImageBox>("ImageBox",
+                MyGUI::IntCoord(8, titleHeight + 8, width - 16, imageHeight), MyGUI::Align::Default);
+            picture->setImageTexture(image);
+            picture->setNeedMouseFocus(false);
+        }
+
+        return body.empty() ? title : body;
+    }
+
+    void CustomClient::closeScreen()
+    {
+        if (screenPanel)
+        {
+            MyGUI::Gui::getInstance().destroyWidget(screenPanel);
+            screenPanel = nullptr;
+        }
+    }
+
     void CustomClient::reset()
     {
+        closeScreen();
         stopCamera();
         cutscene.letterboxTarget = 0.f;
         leaveVehicle();

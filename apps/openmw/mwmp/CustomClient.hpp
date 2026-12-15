@@ -47,6 +47,13 @@ namespace mwmp
 
         static void update(float dt);
 
+        // Custom screens: a server message box whose label starts with
+        //   @mm:image=<texture path>;title=<title text>
+        // on its first line gets that picture and title drawn above it. Returns the label to show in the box.
+        // The buttons and the reply to the server are the normal message box's, so nothing else changes.
+        static std::string prepareScreen(const std::string &label);
+        static void closeScreen();
+
         // Leave every custom mode, e.g. when disconnecting
         static void reset();
 
