@@ -122,7 +122,9 @@ namespace MWRender
     {
         if (enabled)
         {
-            mVehicleDistance = osg::clampBetween(distance, 0.f, 4000.f);
+            mVehicleDistance = osg::clampBetween(distance, 0.f, 8000.f);
+            // The wheel can zoom from close in out to twice the server's distance (at least 2500)
+            mVehicleMaxDistance = std::max(2500.f, mVehicleDistance * 2.f);
             mVehicleHeight = height;
             if (!mVehicleMode)
             {
@@ -575,7 +577,7 @@ namespace MWRender
         // Custom client addition: vehicle camera zoom
         if (mVehicleMode)
         {
-            mVehicleDistance = osg::clampBetween(mVehicleDistance + delta * 3.f, 300.f, 2500.f);
+            mVehicleDistance = osg::clampBetween(mVehicleDistance + delta * 3.f, 300.f, mVehicleMaxDistance);
             return;
         }
 

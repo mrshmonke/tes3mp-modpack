@@ -102,6 +102,7 @@ namespace MWRender
         bool mVehicleWasFirstPerson = false;
         bool mVehicleCrosshairWas = false;
         float mVehicleDistance = 900.f;
+        float mVehicleMaxDistance = 2500.f;
         float mVehicleHeight = 400.f;
         osg::Vec3d mVehicleFocus;
         osg::Vec3d mVehicleSmoothed;

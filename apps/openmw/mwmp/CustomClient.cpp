@@ -70,6 +70,7 @@ namespace
         float speed = 2.5f;
         float boost = 1.6f;
         float step = 34.f;
+        float stride = 0.f; // ground speed of walkforward at playback 1 (0 = read it from the animation)
         std::string driverName;
         std::vector<osg::Vec3f> launchOffsets;
         size_t nextLaunch = 0;
@@ -275,7 +276,12 @@ namespace
             if (state.smoothedSpeed > 30.f)
             {
                 // Stride length grows with the model's scale, so the legs keep pace with the ground
-                float strideSpeed = 150.f * std::max(0.1f, state.scale);
+                float strideSpeed = state.stride;
+                if (strideSpeed <= 0.f)
+                    strideSpeed = state.animation->getVelocity(state.animation->hasAnimation("walkforward") ? "walkforward" : "runforward")
+                        * std::max(0.1f, state.scale);
+                if (strideSpeed <= 1.f)
+                    strideSpeed = 150.f * std::max(0.1f, state.scale);
                 float mult = std::max(0.3f, std::min(3.f, state.smoothedSpeed / strideSpeed));
                 if (state.animation->hasAnimation("walkforward"))
                     playGroup("walkforward", true, mult);
@@ -459,6 +465,7 @@ namespace mwmp
             state.speed = number(tokens, 6, 2.5f);
             state.boost = number(tokens, 7, 1.6f);
             state.step = number(tokens, 8, 120.f);
+            state.stride = number(tokens, 9, 0.f);
             MWPhysics::setPlayerStepSizeUp(state.step);
             if (MWRender::Camera *camera = getCamera())
             {
@@ -741,6 +748,10 @@ namespace mwmp
         }
         osg::Quat turn(yaw, osg::Vec3f(0, 0, -1));
         position = base + turn * offset;
+
+        // The driver's own mech swings (the server can't see the shot in time to animate it)
+        if (state.mode == Mode::Driver && state.animation && state.animation->hasAnimation("attack1"))
+            playGroup("attack1", false, 1.f);
 
         // Target: whatever is under the crosshair, up to 20000 units out
         osg::Vec3d focal, cameraPos;
