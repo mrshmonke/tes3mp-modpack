@@ -5,6 +5,9 @@ on:
     branches: [ engine ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   linux:
     runs-on: ubuntu-22.04
@@ -67,3 +70,16 @@ jobs:
           name: tes3mp-client-linux
           path: pkg
           retention-days: 14
+
+      - name: Publish as a release (client-<build>-linux)
+        if: github.ref == 'refs/heads/engine'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD=${{ github.run_number }}
+          TAG=client-$BUILD-linux
+          tar -C pkg -czf tes3mp-client-linux-$BUILD.tar.gz .
+          sha256sum tes3mp-client-linux-$BUILD.tar.gz | tee tes3mp-client-linux-$BUILD.tar.gz.sha256
+          gh release create "$TAG" tes3mp-client-linux-$BUILD.tar.gz tes3mp-client-linux-$BUILD.tar.gz.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Custom client build $BUILD (linux)" --notes "Test build of the custom TES3MP 0.8.1 client from $GITHUB_SHA. Installs beside the stock client."

@@ -5,6 +5,9 @@ on:
     branches: [ engine ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   windows:
     runs-on: windows-2022
@@ -72,3 +75,17 @@ jobs:
           name: tes3mp-client-windows
           path: pkg
           retention-days: 14
+
+      - name: Publish as a release (client-<build>-windows)
+        if: github.ref == 'refs/heads/engine'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD=${{ github.run_number }}
+          TAG=client-$BUILD-windows
+          cd pkg && 7z a -tzip ../tes3mp-client-windows-$BUILD.zip . > /dev/null && cd ..
+          sha256sum tes3mp-client-windows-$BUILD.zip | tee tes3mp-client-windows-$BUILD.zip.sha256
+          gh release create "$TAG" tes3mp-client-windows-$BUILD.zip tes3mp-client-windows-$BUILD.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Custom client build $BUILD (windows)" --notes "Test build of the custom TES3MP 0.8.1 client from $GITHUB_SHA. Installs beside the stock client."
