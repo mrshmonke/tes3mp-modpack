@@ -7,6 +7,7 @@
 #include <cmath>
 #include <deque>
 #include <limits>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <vector>
@@ -61,6 +62,8 @@ namespace
         }
     };
 
+    std::map<std::string, float> remoteShotScales;
+
     enum class Mode { None, Driver, Gunner };
 
     struct State
@@ -75,6 +78,7 @@ namespace
         float step = 34.f;
         float shotScale = 0.f;
         float shotSpeed = 0.f;
+        float weaponRate = 1.f;
         float stride = 0.f; // ground speed of walkforward at playback 1 (0 = read it from the animation)
         std::string driverName;
         std::vector<osg::Vec3f> launchOffsets;
@@ -342,6 +346,7 @@ namespace
         state.launchOffsets.clear();
         state.shotScale = 0.f;
         state.shotSpeed = 0.f;
+        state.weaponRate = 1.f;
         setHud("");
     }
 
@@ -524,11 +529,28 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "shotfor")
+        {
+            // mm shotfor <creature refId> <scale>: shots fired by OTHER players disguised as that creature are drawn at
+            // this scale (scale 0 removes the rule). Kept until disconnect.
+            if (tokens.size() > 3)
+            {
+                std::string refId = Misc::StringUtils::lowerCase(tokens[2]);
+                float scale = osg::clampBetween(number(tokens, 3, 0.f), 0.f, 50.f);
+                if (scale > 0.f)
+                    remoteShotScales[refId] = scale;
+                else
+                    remoteShotScales.erase(refId);
+            }
+            return true;
+        }
+
         if (verb == "shot")
         {
-            // mm shot <scale> [speed]: how the player's shots are drawn and how fast they fly while in the vehicle
+            // mm shot <scale> [speed] [rate]: rate multiplies the weapon animation speed, so shots leave sooner; how the player's shots are drawn and how fast they fly while in the vehicle
             state.shotScale = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 50.f);
             state.shotSpeed = osg::clampBetween(number(tokens, 3, 0.f), 0.f, 20000.f);
+            state.weaponRate = osg::clampBetween(number(tokens, 4, 1.f), 0.25f, 10.f);
             return true;
         }
 
@@ -751,6 +773,7 @@ namespace mwmp
         cutscene.letterboxTarget = 0.f;
         leaveVehicle();
         echoQueue.clear();
+        remoteShotScales.clear();
     }
 
     bool CustomClient::isDriving()
@@ -766,6 +789,22 @@ namespace mwmp
     float CustomClient::getSpeedMultiplier(bool boosting)
     {
         return state.speed * (boosting ? state.boost : 1.f);
+    }
+
+    float CustomClient::getRemoteShotScale(const MWWorld::Ptr &shooter)
+    {
+        if (remoteShotScales.empty())
+            return 0.f;
+        mwmp::DedicatedPlayer *other = mwmp::PlayerList::getPlayer(shooter);
+        if (!other)
+            return 0.f;
+        auto found = remoteShotScales.find(Misc::StringUtils::lowerCase(other->creatureRefId));
+        return found == remoteShotScales.end() ? 0.f : found->second;
+    }
+
+    float CustomClient::getWeaponRate()
+    {
+        return state.mode == Mode::None ? 1.f : state.weaponRate;
     }
 
     bool CustomClient::getShotOverride(float &scale, float &speed)

@@ -407,6 +407,12 @@ namespace MWWorld
                     state.mVelocity = orient * osg::Vec3f(0,1,0) * shotSpeed;
             }
         }
+        else if (state.mNode)
+        {
+            float remoteScale = mwmp::CustomClient::getRemoteShotScale(actor);
+            if (remoteScale > 0.f)
+                state.mNode->setScale(osg::Vec3f(remoteScale, remoteScale, remoteScale));
+        }
         /*
             End of custom client addition
         */

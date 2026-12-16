@@ -19,6 +19,8 @@
 
 #include "character.hpp"
 
+#include "../mwmp/CustomClient.hpp"
+
 #include <iostream>
 
 #include <components/misc/mathutil.hpp>
@@ -1564,6 +1566,11 @@ bool CharacterController::updateWeaponState(CharacterState& idle)
             mUpperBodyState = UpperCharState_WeapEquiped;
         }
     }
+
+    // Custom client addition: in a vehicle the hidden body's weapon animation only delays the shot, so the server can
+    // speed it up (mm shot <scale> <speed> <rate>) to make shots leave on the click
+    if (mPtr == getPlayer())
+        weapSpeed *= mwmp::CustomClient::getWeaponRate();
 
     // Combat for actors with persistent animations obviously will be buggy
     if (isPersistentAnimPlaying())

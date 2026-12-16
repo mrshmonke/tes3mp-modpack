@@ -12,13 +12,19 @@
 
     Commands (numbers are game units, names may contain spaces and come last):
       mm hello v1                                           capability check: only answered by this client
-      mm drive <model> <scale> <distance> <height> <speed> <boost> <step>
+      mm drive <model> <scale> <distance> <height> <speed> <boost> <step> [stride] [lookdown]
+                                                            stride = walk speed at playback 1 (0 = from the model),
+                                                            lookdown = starting pitch in degrees (default 12)
                                                             vehicle mode for the driver: chase camera, own vehicle
                                                             drawn and animated, body hidden, vehicle speed and step
       mm gunner <distance> <height> <driver name>           vehicle camera that follows the named driver
       mm fire <x y z> [<x y z> ...]                         where projectiles leave the vehicle, relative to it
                                                             (x right, y forward, z up); several alternate
       mm anim <group>                                       play an animation once on the drawn vehicle
+      mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
+      mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
+                                                            weapon animation rate (shots leave sooner)
+      mm shotfor <creature refId> <scale>                   draw scale for shots by OTHER players disguised as that creature
       mm hud <text>                                         one-line vehicle HUD under the crosshair
       mm hud off                                            hide it
       mm off                                                leave vehicle mode
@@ -33,6 +39,11 @@
 
 #include <osg/Quat>
 #include <osg/Vec3f>
+
+namespace MWWorld
+{
+    class Ptr;
+}
 
 namespace mwmp
 {
@@ -67,6 +78,10 @@ namespace mwmp
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
         /// While in a vehicle: draw scale and speed for the player's shots (0 = leave as is). False outside a vehicle.
         static bool getShotOverride(float &scale, float &speed);
+        /// Multiplier for the player's weapon animation speed (1 outside a vehicle)
+        static float getWeaponRate();
+        /// Draw scale for a shot fired by another player (0 = leave as is): set per disguise creature with mm shotfor
+        static float getRemoteShotScale(const MWWorld::Ptr &shooter);
     };
 }
 
