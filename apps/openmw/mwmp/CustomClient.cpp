@@ -467,6 +467,18 @@ namespace mwmp
             state.step = number(tokens, 8, 120.f);
             state.stride = number(tokens, 9, 0.f);
             MWPhysics::setPlayerStepSizeUp(state.step);
+            // Start looking slightly down (10th token, degrees, default 12) so the whole vehicle is in frame below
+            // the crosshair instead of the camera staring level over its head; the mouse moves it freely afterwards
+            {
+                float lookDown = osg::DegreesToRadians(osg::clampBetween(number(tokens, 10, 12.f), -60.f, 60.f));
+                MWWorld::Ptr driver = MWMechanics::getPlayer();
+                if (MWWorld::World *w = getWorldImp())
+                    if (!driver.isEmpty())
+                    {
+                        const ESM::Position &at = driver.getRefData().getPosition();
+                        w->rotateObject(driver, lookDown, at.rot[1], at.rot[2]);
+                    }
+            }
             if (MWRender::Camera *camera = getCamera())
             {
                 camera->setVehicleFocus(false);
