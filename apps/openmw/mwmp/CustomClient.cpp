@@ -809,8 +809,19 @@ namespace mwmp
         position = base + turn * offset;
 
         // The driver's own mech swings (the server can't see the shot in time to animate it)
-        if (state.mode == Mode::Driver && state.animation && state.animation->hasAnimation("attack1"))
-            playGroup("attack1", false, 1.f);
+        // Alternates with the launch points: first point = attack1 (right arm), second = attack2 (left arm). A shot
+        // during a swing restarts it.
+        if (state.mode == Mode::Driver && state.animation)
+        {
+            size_t shot = state.nextLaunch == 0 ? 0 : state.nextLaunch - 1;
+            std::string swing = (shot % 2 == 1 && state.animation->hasAnimation("attack2")) ? "attack2" : "attack1";
+            if (state.animation->hasAnimation(swing))
+            {
+                if (!state.oneShotGroup.empty())
+                    state.animation->disable(state.oneShotGroup);
+                playGroup(swing, false, 1.f);
+            }
+        }
 
         // Target: whatever is under the crosshair, up to 20000 units out
         osg::Vec3d focal, cameraPos;
