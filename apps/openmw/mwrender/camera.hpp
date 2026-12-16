@@ -103,6 +103,7 @@ namespace MWRender
         bool mVehicleCrosshairWas = false;
         float mVehicleDistance = 900.f;
         float mVehicleMaxDistance = 2500.f;
+        float mVehicleRise = 0.f;
         float mVehicleHeight = 400.f;
         osg::Vec3d mVehicleFocus;
         osg::Vec3d mVehicleSmoothed;
@@ -120,6 +121,8 @@ namespace MWRender
     public:
         // Custom client addition: vehicle camera
         void setVehicleMode(bool enabled, float distance, float height);
+        /// Lift the vehicle view along the camera's up axis (crosshair above the vehicle, body still in frame)
+        void setVehicleRise(float rise);
         void setVehicleFocus(bool hasFocus, const osg::Vec3d& focus = osg::Vec3d());
         bool isVehicleMode() const { return mVehicleMode; }
         void setScriptedView(bool enabled, const osg::Vec3d& position = osg::Vec3d(), const osg::Vec3d& target = osg::Vec3d());

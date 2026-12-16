@@ -143,6 +143,7 @@ namespace MWRender
         else if (mVehicleMode)
         {
             mVehicleMode = false;
+            mVehicleRise = 0.f;
             mVehicleHasFocus = false;
             mShowCrosshairInThirdPersonMode = mVehicleCrosshairWas;
             if (mVehicleWasFirstPerson != mFirstPersonView)
@@ -151,6 +152,11 @@ namespace MWRender
                 processViewChange();
             }
         }
+    }
+
+    void Camera::setVehicleRise(float rise)
+    {
+        mVehicleRise = osg::clampBetween(rise, -4000.f, 4000.f);
     }
 
     void Camera::setVehicleFocus(bool hasFocus, const osg::Vec3d& focus)
@@ -215,6 +221,10 @@ namespace MWRender
         {
             osg::Quat orient =  osg::Quat(getPitch(), osg::Vec3d(1,0,0)) * osg::Quat(getYaw(), osg::Vec3d(0,0,1));
             offset = orient * osg::Vec3d(0.f, -mCameraDistance, 0.f);
+            // Custom client addition: the vehicle camera pivots on the vehicle's body, and the whole view is lifted along
+            // the camera's own up axis, so the crosshair clears the vehicle's head at any pitch while the body stays in frame
+            if (mVehicleMode && mVehicleRise != 0.f)
+                focal += orient * osg::Vec3d(0.f, 0.f, mVehicleRise);
         }
         camera = focal + offset;
     }

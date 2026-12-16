@@ -1,5 +1,8 @@
 #include "CustomClient.hpp"
 
+#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcesystem.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -215,8 +218,13 @@ namespace
 
         try
         {
-            state.animation.reset(new VehicleAnimation(player, state.node, world->getRenderingManager()->getResourceSystem(),
-                meshPath(state.model)));
+            // Creature models keep their skeleton and animations in x<name>.nif / x<name>.kf, like the game's own
+            Resource::ResourceSystem *resources = world->getRenderingManager()->getResourceSystem();
+            std::string model = Misc::ResourceHelpers::correctActorModelPath(meshPath(state.model), resources->getVFS());
+            state.animation.reset(new VehicleAnimation(player, state.node, resources, model));
+            LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: vehicle model %s (walkforward %s, idle %s, attack1 %s)", model.c_str(),
+                state.animation->hasAnimation("walkforward") ? "yes" : "NO", state.animation->hasAnimation("idle") ? "yes" : "NO",
+                state.animation->hasAnimation("attack1") ? "yes" : "NO");
         }
         catch (std::exception &e)
         {
@@ -512,6 +520,14 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "rise")
+        {
+            // mm rise <units>: lift the vehicle view along the camera's up axis; sent after drive or gunner
+            if (MWRender::Camera *camera = getCamera())
+                camera->setVehicleRise(number(tokens, 2, 0.f));
+            return true;
+        }
+
         if (verb == "fire")
         {
             state.launchOffsets.clear();
@@ -789,6 +805,8 @@ namespace mwmp
         if (direction.length2() < 1.f)
             direction = forward;
         orientation.makeRotate(osg::Vec3f(0, 1, 0), direction);
+        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: shot from %.0f %.0f %.0f toward %.0f %.0f %.0f (%s)",
+            position.x(), position.y(), position.z(), target.x(), target.y(), target.z(), hit.mHit ? "hit" : "open sky");
         return true;
     }
 }
