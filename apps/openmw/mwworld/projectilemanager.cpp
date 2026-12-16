@@ -52,6 +52,7 @@
 
     Include additional headers for multiplayer purposes
 */
+#include "../mwmp/CustomClient.hpp"
 #include "../mwmp/MechanicsHelper.hpp"
 /*
     End of tes3mp addition
@@ -390,6 +391,25 @@ namespace MWWorld
         createModel(state, model, pos, orient, false, false, osg::Vec4(0,0,0,0));
         if (!ptr.getClass().getEnchantment(ptr).empty())
             SceneUtil::addEnchantedGlow(state.mNode, mResourceSystem, ptr.getClass().getEnchantmentColor(ptr));
+
+        /*
+            Start of custom client addition: vehicle shots can be drawn larger and fly faster (mm shot), because a
+            person-sized bolt is invisible from a vehicle's chase camera
+        */
+        if (actor == MWMechanics::getPlayer())
+        {
+            float shotScale = 0.f, shotSpeed = 0.f;
+            if (mwmp::CustomClient::getShotOverride(shotScale, shotSpeed))
+            {
+                if (shotScale > 0.f && state.mNode)
+                    state.mNode->setScale(osg::Vec3f(shotScale, shotScale, shotScale));
+                if (shotSpeed > 0.f)
+                    state.mVelocity = orient * osg::Vec3f(0,1,0) * shotSpeed;
+            }
+        }
+        /*
+            End of custom client addition
+        */
 
         state.mProjectileId = mPhysics->addProjectile(actor, pos, model, false);
         state.mToDelete = false;

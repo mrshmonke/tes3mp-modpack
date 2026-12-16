@@ -65,6 +65,8 @@ namespace mwmp
 
         // While in a vehicle, where the player's projectiles start and which way they fly (toward the crosshair)
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
+        /// While in a vehicle: draw scale and speed for the player's shots (0 = leave as is). False outside a vehicle.
+        static bool getShotOverride(float &scale, float &speed);
     };
 }
 

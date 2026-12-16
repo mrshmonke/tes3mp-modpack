@@ -73,6 +73,8 @@ namespace
         float speed = 2.5f;
         float boost = 1.6f;
         float step = 34.f;
+        float shotScale = 0.f;
+        float shotSpeed = 0.f;
         float stride = 0.f; // ground speed of walkforward at playback 1 (0 = read it from the animation)
         std::string driverName;
         std::vector<osg::Vec3f> launchOffsets;
@@ -338,6 +340,8 @@ namespace
         if (MWRender::Camera *camera = getCamera())
             camera->setVehicleMode(false, 0.f, 0.f);
         state.launchOffsets.clear();
+        state.shotScale = 0.f;
+        state.shotSpeed = 0.f;
         setHud("");
     }
 
@@ -517,6 +521,14 @@ namespace mwmp
             if (MWRender::Camera *camera = getCamera())
                 camera->setVehicleMode(true, state.distance, state.height);
             setBodyHidden(true);
+            return true;
+        }
+
+        if (verb == "shot")
+        {
+            // mm shot <scale> [speed]: how the player's shots are drawn and how fast they fly while in the vehicle
+            state.shotScale = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 50.f);
+            state.shotSpeed = osg::clampBetween(number(tokens, 3, 0.f), 0.f, 20000.f);
             return true;
         }
 
@@ -754,6 +766,15 @@ namespace mwmp
     float CustomClient::getSpeedMultiplier(bool boosting)
     {
         return state.speed * (boosting ? state.boost : 1.f);
+    }
+
+    bool CustomClient::getShotOverride(float &scale, float &speed)
+    {
+        if (state.mode == Mode::None)
+            return false;
+        scale = state.shotScale;
+        speed = state.shotSpeed;
+        return true;
     }
 
     bool CustomClient::getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation)
