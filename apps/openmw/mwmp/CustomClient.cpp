@@ -496,6 +496,16 @@ namespace mwmp
             state.distance = number(tokens, 2, 0.f);
             state.height = number(tokens, 3, 400.f);
             state.driverName = joinFrom(tokens, 4);
+            // Same starting look-down as the driver's default (the name is last, so there is no token for it)
+            {
+                MWWorld::Ptr gunner = MWMechanics::getPlayer();
+                if (MWWorld::World *w = getWorldImp())
+                    if (!gunner.isEmpty())
+                    {
+                        const ESM::Position &at = gunner.getRefData().getPosition();
+                        w->rotateObject(gunner, osg::DegreesToRadians(10.f), at.rot[1], at.rot[2]);
+                    }
+            }
             if (MWRender::Camera *camera = getCamera())
                 camera->setVehicleMode(true, state.distance, state.height);
             setBodyHidden(true);
