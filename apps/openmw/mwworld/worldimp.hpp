@@ -676,6 +676,7 @@ namespace MWWorld
             void allowVanityMode(bool allow) override;
             bool vanityRotateCamera(float * rot) override;
             void adjustCameraDistance(float dist) override;
+            bool isVehicleCamera() const override;
 
             void applyDeferredPreviewRotationToPlayer(float dt) override;
             void disableDeferredPreviewRotation() override;

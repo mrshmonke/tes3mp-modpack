@@ -2774,6 +2774,11 @@ namespace MWWorld
         return true;
     }
 
+    bool World::isVehicleCamera() const
+    {
+        return mRendering->getCamera()->isVehicleMode();
+    }
+
     void World::adjustCameraDistance(float dist)
     {
         mRendering->getCamera()->adjustCameraDistance(dist);

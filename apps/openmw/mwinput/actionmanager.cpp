@@ -292,11 +292,11 @@ namespace MWInput
             windowManager->toggleDebugWindow();
             break;
         case A_ZoomIn:
-            if (inputManager->getControlSwitch("playerviewswitch") && inputManager->getControlSwitch("playercontrols") && !windowManager->isGuiMode())
+            if ((inputManager->getControlSwitch("playerviewswitch") || MWBase::Environment::get().getWorld()->isVehicleCamera()) && inputManager->getControlSwitch("playercontrols") && !windowManager->isGuiMode())
                 MWBase::Environment::get().getWorld()->adjustCameraDistance(-ZOOM_SCALE);
             break;
         case A_ZoomOut:
-            if (inputManager->getControlSwitch("playerviewswitch") && inputManager->getControlSwitch("playercontrols") && !windowManager->isGuiMode())
+            if ((inputManager->getControlSwitch("playerviewswitch") || MWBase::Environment::get().getWorld()->isVehicleCamera()) && inputManager->getControlSwitch("playercontrols") && !windowManager->isGuiMode())
                 MWBase::Environment::get().getWorld()->adjustCameraDistance(ZOOM_SCALE);
             break;
         case A_QuickSave:

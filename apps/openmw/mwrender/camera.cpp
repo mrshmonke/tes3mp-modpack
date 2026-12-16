@@ -587,7 +587,9 @@ namespace MWRender
         // Custom client addition: vehicle camera zoom
         if (mVehicleMode)
         {
-            mVehicleDistance = osg::clampBetween(mVehicleDistance + delta * 3.f, 300.f, mVehicleMaxDistance);
+            // One wheel notch is 8% of the current distance, so zoom feels the same on a small cart and a giant mech
+            float factor = delta > 0.f ? 1.08f : 1.f / 1.08f;
+            mVehicleDistance = osg::clampBetween(mVehicleDistance * factor, 300.f, mVehicleMaxDistance);
             return;
         }
 
