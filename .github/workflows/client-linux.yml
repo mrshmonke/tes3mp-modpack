@@ -66,7 +66,16 @@ jobs:
           cp build/*.cfg build/defaults.bin build/gamecontrollerdb.txt pkg/ 2>/dev/null || true
           # bundle every shared library except the C runtime and GL/X/audio system libs
           ldd build/tes3mp | awk '/=> \//{print $3}' | grep -v -E '/(libc|libm|libdl|libpthread|librt|ld-linux|libGL|libGLX|libGLdispatch|libEGL|libX|libxcb|libdrm|libasound|libpulse|libwayland|libstdc\+\+|libgcc_s)[.-]' | xargs -I{} cp -L {} pkg/lib/
-          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexport LD_LIBRARY_PATH="$HERE/lib:$LD_LIBRARY_PATH"\nexec "$HERE/tes3mp" "$@"\n' > pkg/tes3mp-custom.sh
+          # OSG loads image/font readers (dds, png, jpeg, tga, bmp, freetype) as plugins at runtime: ship the ones this
+          # build was linked against, plus their libraries. Without them every texture is missing (magenta world).
+          OSGPLUG=$(ls -d /usr/lib/x86_64-linux-gnu/osgPlugins-* | head -1)
+          mkdir -p pkg/lib/$(basename $OSGPLUG)
+          for p in dds png jpeg tga bmp freetype osg serializers_osg serializers_osganimation serializers_osgparticle serializers_osgtext serializers_osgshadow serializers_osgsim; do
+            if [ -f $OSGPLUG/osgdb_$p.so ]; then cp -L $OSGPLUG/osgdb_$p.so pkg/lib/$(basename $OSGPLUG)/; fi
+          done
+          ldd pkg/lib/osgPlugins-*/*.so | awk '/=> \//{print $3}' | sort -u | grep -v -E '/(libc|libm|libdl|libpthread|librt|ld-linux|libGL|libGLX|libGLdispatch|libEGL|libX|libxcb|libdrm|libstdc\+\+|libgcc_s)[.-]' | xargs -I{} cp -n -L {} pkg/lib/
+          ls pkg/lib/osgPlugins-*
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexport LD_LIBRARY_PATH="$HERE/lib:$LD_LIBRARY_PATH"\nexport OSG_LIBRARY_PATH="$HERE/lib"\nexec "$HERE/tes3mp" "$@"\n' > pkg/tes3mp-custom.sh
           chmod +x pkg/tes3mp-custom.sh
           cp LICENSE pkg/
           git rev-parse HEAD > pkg/BUILD.txt
