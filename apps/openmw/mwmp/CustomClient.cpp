@@ -220,6 +220,8 @@ namespace
             return;
 
         state.node = new osg::PositionAttitudeTransform;
+        // Always drawn while driving: a swing restarting must never let a stale bound cull the whole vehicle for a frame
+        state.node->setCullingActive(false);
         world->getRenderingManager()->getLightRoot()->addChild(state.node);
 
         try
@@ -856,9 +858,12 @@ namespace mwmp
             std::string swing = (shot % 2 == 1 && state.animation->hasAnimation("attack2")) ? "attack2" : "attack1";
             if (state.animation->hasAnimation(swing))
             {
-                if (!state.oneShotGroup.empty())
-                    state.animation->disable(state.oneShotGroup);
+                // play() swaps a different group in by itself; only the same group has to be stopped to restart it
+                if (state.oneShotGroup == swing)
+                    state.animation->disable(swing);
                 playGroup(swing, false, 1.f);
+                // Pose it now, so there is no frame between the old swing ending and the new one starting
+                state.animation->runAnimation(0.f);
             }
         }
 
