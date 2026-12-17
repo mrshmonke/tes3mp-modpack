@@ -432,6 +432,19 @@ namespace
                 key.position = a.position + (b.position - a.position) * f;
                 key.target = a.target + (b.target - a.target) * f;
             }
+            // A wall or hill between the shot's subject and the camera: bring the camera to the near side of it
+            if (MWWorld::World *world = getWorldImp())
+            {
+                MWPhysics::RayCastingResult hit = world->getRayCasting()->castSphere(key.target, key.position, 20.f);
+                if (hit.mHit)
+                {
+                    osg::Vec3d toCamera = key.position - key.target;
+                    double full = toCamera.normalize();
+                    double clear = (osg::Vec3d(hit.mHitPos) - key.target) * toCamera - 30.0;
+                    if (clear > 100.0 && clear < full)
+                        key.position = key.target + toCamera * clear;
+                }
+            }
             camera->setScriptedView(true, key.position, key.target);
         }
 
@@ -1104,7 +1117,7 @@ namespace mwmp
         // Target: whatever is under the crosshair, up to 20000 units out
         osg::Vec3d focal, cameraPos;
         camera->getPosition(focal, cameraPos);
-        osg::Quat look = osg::Quat(camera->getPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(camera->getYaw(), osg::Vec3d(0, 0, 1));
+        osg::Quat look = osg::Quat(camera->getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(camera->getYaw(), osg::Vec3d(0, 0, 1));
         osg::Vec3f forward = look * osg::Vec3f(0, 1, 0);
         osg::Vec3f from = cameraPos;
         osg::Vec3f to = from + forward * 20000.f;

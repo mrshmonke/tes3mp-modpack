@@ -143,6 +143,7 @@ namespace MWRender
         else if (mVehicleMode)
         {
             mVehicleMode = false;
+            mVehicleAvoidPitch = 0.f;
             mVehicleRise = 0.f;
             mVehicleHasFocus = false;
             mShowCrosshairInThirdPersonMode = mVehicleCrosshairWas;
@@ -152,6 +153,13 @@ namespace MWRender
                 processViewChange();
             }
         }
+    }
+
+    float Camera::getVehicleLookPitch() const
+    {
+        if (!mVehicleMode)
+            return getPitch();
+        return std::max(-1.45f, getPitch() + mVehicleAvoidPitch);
     }
 
     void Camera::setVehicleRise(float rise)
@@ -219,7 +227,7 @@ namespace MWRender
         osg::Vec3d offset(0,0,0);
         if (!isFirstPerson())
         {
-            osg::Quat orient =  osg::Quat(getPitch(), osg::Vec3d(1,0,0)) * osg::Quat(getYaw(), osg::Vec3d(0,0,1));
+            osg::Quat orient =  osg::Quat(getVehicleLookPitch(), osg::Vec3d(1,0,0)) * osg::Quat(getYaw(), osg::Vec3d(0,0,1));
             offset = orient * osg::Vec3d(0.f, -mCameraDistance, 0.f);
             // Custom client addition: the vehicle camera pivots on the vehicle's body, and the whole view is lifted along
             // the camera's own up axis, so the crosshair clears the vehicle's head at any pitch while the body stays in frame
@@ -251,7 +259,7 @@ namespace MWRender
         osg::Vec3d focal, position;
         getPosition(focal, position);
 
-        osg::Quat orient = osg::Quat(mRoll, osg::Vec3d(0, 1, 0)) * osg::Quat(mPitch, osg::Vec3d(1, 0, 0)) * osg::Quat(mYaw, osg::Vec3d(0, 0, 1));
+        osg::Quat orient = osg::Quat(mRoll, osg::Vec3d(0, 1, 0)) * osg::Quat(getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(mYaw, osg::Vec3d(0, 0, 1));
         osg::Vec3d forward = orient * osg::Vec3d(0,1,0);
         osg::Vec3d up = orient * osg::Vec3d(0,0,1);
 
@@ -334,6 +342,7 @@ namespace MWRender
         */
         if (mVehicleMode)
         {
+            mVehicleLastDuration = duration;
             osg::Vec3d target = getVehicleTarget();
             if (!mVehicleSmoothedValid || (target - mVehicleSmoothed).length() > 3000.0)
                 mVehicleSmoothed = target;
@@ -371,11 +380,36 @@ namespace MWRender
         if (mVehicleMode)
         {
             const auto* vehicleRayCasting = MWBase::Environment::get().getWorld()->getRayCasting();
-            const float vehicleObstacleLimit = 5.0f;
+            const float vehicleObstacleLimit = 30.0f;
             mCameraDistance = mVehicleDistance;
             if (mCameraDistance < 1.f)
                 return;
             osg::Vec3d vehicleFocal, vehicleCam;
+
+            // A hill or building behind the vehicle: swing the camera up and over it (looking further down) rather than
+            // pulling it in until it sits inside the vehicle. Only if no tilt clears it does the camera come closer.
+            {
+                static const float steps[] = { 0.f, 8.f, 16.f, 24.f, 32.f, 42.f, 52.f };
+                const float kept = mVehicleAvoidPitch;
+                float want = 0.f, bestClear = -1.f;
+                for (float step : steps)
+                {
+                    mVehicleAvoidPitch = -osg::DegreesToRadians(step);
+                    getPosition(vehicleFocal, vehicleCam);
+                    MWPhysics::RayCastingResult probe = vehicleRayCasting->castSphere(vehicleFocal, vehicleCam, vehicleObstacleLimit);
+                    float clear = probe.mHit ? static_cast<float>((probe.mHitPos - vehicleFocal).length()) : mCameraDistance;
+                    if (clear > bestClear + 1.f)
+                    {
+                        bestClear = clear;
+                        want = mVehicleAvoidPitch;
+                    }
+                    if (clear >= mCameraDistance * 0.9f)
+                        break;
+                }
+                // Tilt up quickly, settle back slowly, so it doesn't flutter at the edge of an obstacle
+                float rate = want < kept ? 5.f : 1.2f;
+                mVehicleAvoidPitch = kept + (want - kept) * std::min(1.f, mVehicleLastDuration * rate);
+            }
             getPosition(vehicleFocal, vehicleCam);
             MWPhysics::RayCastingResult hit = vehicleRayCasting->castSphere(vehicleFocal, vehicleCam, vehicleObstacleLimit);
             if (hit.mHit)
