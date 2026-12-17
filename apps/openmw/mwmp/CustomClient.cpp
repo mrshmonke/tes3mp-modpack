@@ -28,6 +28,7 @@
 #include "../mwbase/world.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
+#include "../mwmechanics/creaturestats.hpp"
 #include "../mwmechanics/movement.hpp"
 
 #include "../mwphysics/constants.hpp"
@@ -756,6 +757,25 @@ namespace mwmp
         {
             // mm auto <shots per second>: holding attack keeps firing; mm auto 0 = one shot per click
             state.autoRate = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 30.f);
+            return true;
+        }
+
+        if (verb == "mend")
+        {
+            // mm mend: fill the player's health to its fortified maximum. A console ModCurrentHealth or a server stats
+            // packet can't raise health that is already above the unfortified maximum, so a hurt driver whose vehicle
+            // armour (Fortify Health) is about to be removed would drop below zero and die. Send this just before.
+            MWWorld::Ptr player = MWMechanics::getPlayer();
+            if (!player.isEmpty())
+            {
+                MWMechanics::CreatureStats &stats = player.getClass().getCreatureStats(player);
+                MWMechanics::DynamicStat<float> health = stats.getHealth();
+                float before = health.getCurrent();
+                health.setCurrent(std::max(health.getCurrentModified(), health.getModified()), false, true);
+                stats.setHealth(health);
+                LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: mend health %.0f -> %.0f (own maximum %.0f)",
+                    before, health.getCurrent(), health.getModified());
+            }
             return true;
         }
 
