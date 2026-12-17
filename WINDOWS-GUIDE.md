@@ -1,4 +1,6 @@
-# Join Big Dawg's Morrowind server (Windows)
+# Version 1: join Big Dawg's Morrowind server (Windows)
+
+> This is the guide for the **normal game**. Already have it and want the new custom client? See [CUSTOM-CLIENT-GUIDE.md](CUSTOM-CLIENT-GUIDE.md).
 
 About 10 minutes. You paste one line into Windows, answer three questions, and get a desktop icon that plays on the server.
 
