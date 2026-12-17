@@ -109,6 +109,9 @@ namespace
         bool hasLastPosition = false;
         bool reversing = false;
         float blockedTime = 0.f;
+        float climb = 0.f;                         // mm climb: tallest obstacle the vehicle gets onto (0 = off)
+        float vaultBlend = 0.f;                    // seconds left of easing the drawn vehicle after a climb
+        osg::Vec3f visualXY;
         float smoothedSpeed = 0.f;
 
         bool bodyHidden = false;
@@ -325,7 +328,18 @@ namespace
         state.bobTime += dt;
         float lift = state.hover > 0.f ? state.hover + std::sin(state.bobTime * 2.2f) * state.hoverBob : 0.f;
 
-        state.node->setPosition(osg::Vec3f(position.x(), position.y(), state.visualZ + lift));
+        // after a climb the body glides to the driver's new spot instead of jumping there
+        if (state.vaultBlend > 0.f && state.hasLastPosition)
+        {
+            state.vaultBlend -= dt;
+            float glide = std::min(1.f, dt * 7.f);
+            state.visualXY.x() += (position.x() - state.visualXY.x()) * glide;
+            state.visualXY.y() += (position.y() - state.visualXY.y()) * glide;
+        }
+        else
+            state.visualXY = position;
+
+        state.node->setPosition(osg::Vec3f(state.visualXY.x(), state.visualXY.y(), state.visualZ + lift));
         state.node->setAttitude(osg::Quat(state.tiltRoll, osg::Vec3f(0, 1, 0)) * osg::Quat(state.tiltPitch, osg::Vec3f(1, 0, 0)) * yawTurn);
         state.node->setScale(osg::Vec3f(state.scale, state.scale, state.scale));
 
@@ -385,16 +399,47 @@ namespace
             state.blockedTime = 0.f;
             return;
         }
+        float before = state.blockedTime;
         state.blockedTime += dt;
-        if (state.blockedTime < 1.f)
-            return;
-        state.blockedTime = -4.f;   // at most one report every five seconds
 
         const ESM::Position &pos = player.getRefData().getPosition();
         osg::Vec3f at = pos.asVec3();
         osg::Quat turn(pos.rot[2], osg::Vec3f(0, 0, -1));
         osg::Vec3f heading = turn * osg::Vec3f(move.mPosition[0], move.mPosition[1], 0.f);
         heading.normalize();
+
+        // mm climb: a wall, house or rock face the vehicle is tall enough to step onto. The game's own stair-stepping
+        // can't do it (eaves and ledges above the driver stop it), so look for the top of what is ahead and put the
+        // driver there; the drawn vehicle eases across.
+        if (state.climb > 0.f && before >= 0.f && before < 0.3f && state.blockedTime >= 0.3f)
+        {
+            const MWPhysics::RayCastingInterface *probe = world->getRayCasting();
+            for (float reach = 120.f; reach <= 1200.f; reach += 90.f)
+            {
+                osg::Vec3f over = at + heading * reach;
+                MWPhysics::RayCastingResult top = probe->castRay(over + osg::Vec3f(0, 0, state.climb), over - osg::Vec3f(0, 0, 60), player);
+                if (!top.mHit || top.mHitNormal.z() < 0.64f)
+                    continue;
+                float rise = top.mHitPos.z() - at.z();
+                if (rise < 25.f || rise > state.climb - 5.f)
+                    continue;
+                // room to stand: nothing within a driver's height above the landing
+                osg::Vec3f stand = top.mHitPos + osg::Vec3f(0, 0, 4);
+                if (probe->castSphere(stand + osg::Vec3f(0, 0, 40), stand + osg::Vec3f(0, 0, 150), 30.f).mHit)
+                    continue;
+                world->moveObject(player, stand.x(), stand.y(), stand.z());
+                state.vaultBlend = 0.6f;
+                state.blockedTime = 0.f;
+                LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: climbed %.0f up, %.0f ahead onto %s", rise, reach,
+                    top.mHitObject.isEmpty() ? "terrain" : top.mHitObject.getCellRef().getRefId().c_str());
+                return;
+            }
+        }
+
+        if (state.blockedTime < 1.f)
+            return;
+        state.blockedTime = -4.f;   // at most one report every five seconds
+
         auto describe = [](const MWPhysics::RayCastingResult &hit, const osg::Vec3f &from)
         {
             std::ostringstream out;
@@ -461,6 +506,8 @@ namespace
         state.hover = state.hoverBob = 0.f;
         state.autoRate = 0.f;
         state.armed = true;
+        state.climb = 0.f;
+        state.vaultBlend = 0.f;
         state.surgeTime = 0.f;
         state.keys.clear();
         setHud("");
@@ -776,6 +823,13 @@ namespace mwmp
                 LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: mend health %.0f -> %.0f (own maximum %.0f)",
                     before, health.getCurrent(), health.getModified());
             }
+            return true;
+        }
+
+        if (verb == "climb")
+        {
+            // mm climb <height>: blocked by something up to this tall, the driven vehicle steps onto it (0 = off)
+            state.climb = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 4000.f);
             return true;
         }
 
