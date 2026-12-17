@@ -28,6 +28,7 @@
 #include "../mwbase/world.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
+#include "../mwmechanics/movement.hpp"
 
 #include "../mwphysics/constants.hpp"
 #include "../mwphysics/raycasting.hpp"
@@ -106,6 +107,7 @@ namespace
         osg::Vec3f lastPosition;
         bool hasLastPosition = false;
         bool reversing = false;
+        float blockedTime = 0.f;
         float smoothedSpeed = 0.f;
 
         bool bodyHidden = false;
@@ -366,6 +368,53 @@ namespace
         }
 
         state.animation->runAnimation(dt);
+    }
+
+    // The driver holds a move key and the vehicle stands still for a second: log what is in the way, once per spot
+    void reportBlocked(float dt)
+    {
+        MWWorld::World *world = getWorldImp();
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (!world || player.isEmpty())
+            return;
+        const MWMechanics::Movement &move = player.getClass().getMovementSettings(player);
+        bool pushing = std::abs(move.mPosition[0]) > 0.1f || std::abs(move.mPosition[1]) > 0.1f;
+        if (!pushing || state.smoothedSpeed > 15.f)
+        {
+            state.blockedTime = 0.f;
+            return;
+        }
+        state.blockedTime += dt;
+        if (state.blockedTime < 1.f)
+            return;
+        state.blockedTime = -4.f;   // at most one report every five seconds
+
+        const ESM::Position &pos = player.getRefData().getPosition();
+        osg::Vec3f at = pos.asVec3();
+        osg::Quat turn(pos.rot[2], osg::Vec3f(0, 0, -1));
+        osg::Vec3f heading = turn * osg::Vec3f(move.mPosition[0], move.mPosition[1], 0.f);
+        heading.normalize();
+        auto describe = [](const MWPhysics::RayCastingResult &hit, const osg::Vec3f &from)
+        {
+            std::ostringstream out;
+            if (!hit.mHit)
+                return std::string("nothing");
+            out << (hit.mHitObject.isEmpty() ? std::string("terrain") : hit.mHitObject.getCellRef().getRefId())
+                << " at " << static_cast<int>((hit.mHitPos - from).length()) << ", normal "
+                << hit.mHitNormal.x() << " " << hit.mHitNormal.y() << " " << hit.mHitNormal.z()
+                << " (" << static_cast<int>(osg::RadiansToDegrees(std::acos(osg::clampBetween(hit.mHitNormal.z(), -1.f, 1.f)))) << " deg)";
+            return out.str();
+        };
+        const MWPhysics::RayCastingInterface *rays = world->getRayCasting();
+        osg::Vec3f feet = at + osg::Vec3f(0, 0, 10), waist = at + osg::Vec3f(0, 0, 70), head = at + osg::Vec3f(0, 0, 125);
+        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO,
+            "Custom client: blocked at %.0f %.0f %.0f heading %.2f %.2f, on ground %s | under: %s | ahead feet: %s | waist: %s | head: %s | ground ahead: %s",
+            at.x(), at.y(), at.z(), heading.x(), heading.y(), world->isOnGround(player) ? "yes" : "no",
+            describe(rays->castRay(waist, at - osg::Vec3f(0, 0, 300), player), waist).c_str(),
+            describe(rays->castRay(feet, feet + heading * 300.f, player), feet).c_str(),
+            describe(rays->castRay(waist, waist + heading * 300.f, player), waist).c_str(),
+            describe(rays->castRay(head, head + heading * 300.f, player), head).c_str(),
+            describe(rays->castRay(waist + heading * 150.f, waist + heading * 150.f - osg::Vec3f(0, 0, 1500), player), waist + heading * 150.f).c_str());
     }
 
     void setHud(const std::string &text)
@@ -883,6 +932,7 @@ namespace mwmp
             if (!state.animation && !state.model.empty())
                 createVisual();
             updateVisual(dt);
+            reportBlocked(dt);
         }
         else if (state.mode == Mode::Gunner && camera)
         {
