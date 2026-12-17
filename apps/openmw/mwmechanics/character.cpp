@@ -1796,6 +1796,9 @@ bool CharacterController::updateWeaponState(CharacterState& idle)
 
                         if (localAttack)
                             localAttack->attackAnimation = mAttackType;
+
+                        // Custom client: a driven vehicle swings with its driver
+                        mwmp::CustomClient::onMeleeSwing(mAttackType);
                         /*
                             End of tes3mp addition
                         */

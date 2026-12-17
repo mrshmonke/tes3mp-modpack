@@ -86,6 +86,7 @@ namespace
         float stride = 0.f; // ground speed of walkforward at playback 1 (0 = read it from the animation)
         std::string driverName;
         std::vector<osg::Vec3f> launchOffsets;
+        size_t nextSwing = 0;
         size_t nextLaunch = 0;
 
         osg::ref_ptr<osg::PositionAttitudeTransform> node;
@@ -560,6 +561,21 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "model")
+        {
+            // mm model <path>: swap the drawn vehicle only; camera, rise, fire points and shot settings stay
+            if (state.mode == Mode::Driver && tokens.size() > 2 && tokens[2] != state.model)
+            {
+                state.model = tokens[2];
+                createVisual();
+                // Pose and place it now, so the new model never shows a frame at the origin or in its bind pose
+                updateVisual(0.f);
+                if (state.animation)
+                    state.animation->runAnimation(0.f);
+            }
+            return true;
+        }
+
         if (verb == "rise")
         {
             // mm rise <units>: lift the vehicle view along the camera's up axis; sent after drive or gunner
@@ -678,7 +694,7 @@ namespace mwmp
 
         // A vehicle with weapons keeps them readied: a click is always a shot, never a spell or an empty swing because
         // the player bumped the ready-magic or sheathe key
-        if (!state.launchOffsets.empty())
+        if (state.mode == Mode::Driver || !state.launchOffsets.empty())
         {
             if (MWWorld::World *w = getWorldImp())
             {
@@ -832,6 +848,33 @@ namespace mwmp
         scale = state.shotScale;
         speed = state.shotSpeed;
         return true;
+    }
+
+    void CustomClient::onMeleeSwing(const std::string &attackType)
+    {
+        if (state.mode != Mode::Driver || !state.animation)
+            return;
+        // chop = attack1, slash = attack2, thrust = attack3; a model without that group cycles through what it has
+        std::string swing = attackType == "slash" ? "attack2" : attackType == "thrust" ? "attack3" : "attack1";
+        if (!state.animation->hasAnimation(swing))
+        {
+            static const char *groups[] = {"attack1", "attack2", "attack3"};
+            swing.clear();
+            for (int i = 0; i < 3 && swing.empty(); i++)
+            {
+                const char *candidate = groups[(state.nextSwing + i) % 3];
+                if (state.animation->hasAnimation(candidate))
+                    swing = candidate;
+            }
+            state.nextSwing++;
+            if (swing.empty())
+                return;
+        }
+        if (state.oneShotGroup == swing)
+            state.animation->disable(swing);
+        playGroup(swing, false, 1.f);
+        state.animation->runAnimation(0.f);
+        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: melee %s plays %s", attackType.c_str(), swing.c_str());
     }
 
     bool CustomClient::getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation)
