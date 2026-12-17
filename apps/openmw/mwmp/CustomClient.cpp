@@ -45,7 +45,7 @@
 
 #include "DedicatedPlayer.hpp"
 #include "LocalPlayer.hpp"
-#include <SDL_scancode.h>
+#include <SDL_keyboard.h>
 
 #include "Main.hpp"
 #include "Networking.hpp"
@@ -93,6 +93,8 @@ namespace
         float tiltLength = 0.f, tiltWidth = 0.f;   // mm tilt: spans of the four ground samples (0 = level)
         float tiltPitch = 0.f, tiltRoll = 0.f;     // smoothed, radians
         float hover = 0.f, hoverBob = 0.f, bobTime = 0.f;
+        float surgeSpeed = 1.f, surgeJump = 1.f, surgeTime = 0.f;   // mm surge: timed speed and jump multipliers
+        std::map<int, std::string> keys;           // mm key: scancode -> chat command sent while in the vehicle
         float autoRate = 0.f, autoClock = 0.f;     // mm auto: shots per second while attack is held
         size_t nextLaunch = 0;
 
@@ -406,6 +408,8 @@ namespace
         state.tiltLength = state.tiltWidth = state.tiltPitch = state.tiltRoll = 0.f;
         state.hover = state.hoverBob = 0.f;
         state.autoRate = 0.f;
+        state.surgeTime = 0.f;
+        state.keys.clear();
         setHud("");
     }
 
@@ -648,6 +652,34 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "key")
+        {
+            // mm key <key name> <chat command>: in the vehicle, that key sends the command (mm key <name> alone unbinds).
+            // Key names are SDL's: V, F, Home, Space... End sends /eject unless bound to something else.
+            if (state.mode != Mode::None && tokens.size() > 2)
+            {
+                SDL_Scancode code = SDL_GetScancodeFromName(tokens[2].c_str());
+                std::string command = joinFrom(tokens, 3);
+                if (code != SDL_SCANCODE_UNKNOWN)
+                {
+                    if (command.empty())
+                        state.keys.erase(code);
+                    else
+                        state.keys[code] = command;
+                }
+            }
+            return true;
+        }
+
+        if (verb == "surge")
+        {
+            // mm surge <speed mult> <jump mult> <seconds>: a timed burst on top of the vehicle's speed and jump
+            state.surgeSpeed = osg::clampBetween(number(tokens, 2, 1.f), 0.1f, 10.f);
+            state.surgeJump = osg::clampBetween(number(tokens, 3, 1.f), 0.1f, 10.f);
+            state.surgeTime = osg::clampBetween(number(tokens, 4, 0.f), 0.f, 600.f);
+            return true;
+        }
+
         if (verb == "auto")
         {
             // mm auto <shots per second>: holding attack keeps firing; mm auto 0 = one shot per click
@@ -790,6 +822,8 @@ namespace mwmp
 
         MWRender::Camera *camera = getCamera();
         state.autoClock += dt;
+        if (state.surgeTime > 0.f)
+            state.surgeTime -= dt;
 
         // A vehicle with weapons keeps them readied: a click is always a shot, never a spell or an empty swing because
         // the player bumped the ready-magic or sheathe key
@@ -921,7 +955,7 @@ namespace mwmp
 
     float CustomClient::getSpeedMultiplier(bool boosting)
     {
-        return state.speed * (boosting ? state.boost : 1.f);
+        return state.speed * (boosting ? state.boost : 1.f) * (state.surgeTime > 0.f ? state.surgeSpeed : 1.f);
     }
 
     float CustomClient::getRemoteShotScale(const MWWorld::Ptr &shooter)
@@ -949,6 +983,11 @@ namespace mwmp
         return true;
     }
 
+    float CustomClient::getJumpMultiplier()
+    {
+        return state.mode == Mode::Driver && state.surgeTime > 0.f ? state.surgeJump : 1.f;
+    }
+
     bool CustomClient::filterAttackHeld(bool held)
     {
         if (state.mode == Mode::None || state.autoRate <= 0.f)
@@ -966,13 +1005,21 @@ namespace mwmp
     bool CustomClient::onKeyPressed(int scancode)
     {
         // End climbs out of a vehicle: one key nobody hits by accident, sent as the server's own chat command
-        if (scancode != SDL_SCANCODE_END || state.mode == Mode::None)
+        if (state.mode == Mode::None)
+            return false;
+        std::string command;
+        auto bound = state.keys.find(scancode);
+        if (bound != state.keys.end())
+            command = bound->second;
+        else if (scancode == SDL_SCANCODE_END)
+            command = "/eject";
+        else
             return false;
         LocalPlayer *localPlayer = Main::get().getLocalPlayer();
         Networking *networking = Main::get().getNetworking();
         if (!localPlayer || !networking)
             return false;
-        localPlayer->chatMessage = "/eject";
+        localPlayer->chatMessage = command;
         networking->getPlayerPacket(ID_CHAT_MESSAGE)->setPlayer(localPlayer);
         networking->getPlayerPacket(ID_CHAT_MESSAGE)->Send();
         return true;

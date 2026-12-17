@@ -23,10 +23,12 @@
       mm anim <group>                                       play an animation once on the drawn vehicle
       mm model <path> [group]                               swap the driven vehicle's model only (camera, rise, fire, shot
                                                             stay); with a group, play it once from its first frame
-    Keys: End in a vehicle sends the chat command /eject.
+    Keys: End in a vehicle sends the chat command /eject; more with mm key.
       mm tilt <length> <width>                              drawn vehicle pitches and rolls to the ground (0 = level)
       mm hover <height> [bob]                               drawn vehicle floats above the driver's feet, bobbing
       mm auto <shots per second>                            holding attack keeps firing (0 = one shot per click)
+      mm key <key name> [chat command]                      in the vehicle that key sends the chat command (SDL key names)
+      mm surge <speed mult> <jump mult> <seconds>           timed burst on the vehicle's speed and the driver's jump
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
@@ -83,6 +85,8 @@ namespace mwmp
 
         // While in a vehicle, where the player's projectiles start and which way they fly (toward the crosshair)
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
+        /// Multiplier on the driver's jump while an mm surge lasts (1 otherwise)
+        static float getJumpMultiplier();
         /// The attack key's state as the weapon should see it: with mm auto, holding it becomes repeated presses
         static bool filterAttackHeld(bool held);
         /// A key went down outside menus and text entry. True if it was ours (End in a vehicle sends /eject).

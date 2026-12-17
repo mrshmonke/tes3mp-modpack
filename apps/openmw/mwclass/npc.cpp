@@ -1252,6 +1252,10 @@ namespace MWClass
         x -= -Constants::GravityConst * Constants::UnitsPerMeter;
         x /= 3.0f;
 
+        // Custom client: a vehicle's timed surge (mm surge) lifts its driver's jump
+        if (ptr == MWMechanics::getPlayer())
+            x *= mwmp::CustomClient::getJumpMultiplier();
+
         return x;
     }
 
