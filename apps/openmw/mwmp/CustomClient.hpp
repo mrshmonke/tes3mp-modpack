@@ -21,7 +21,9 @@
       mm fire <x y z> [<x y z> ...]                         where projectiles leave the vehicle, relative to it
                                                             (x right, y forward, z up); several alternate
       mm anim <group>                                       play an animation once on the drawn vehicle
-      mm model <path>                                       swap the driven vehicle's model only (camera, rise, fire, shot stay)
+      mm model <path> [group]                               swap the driven vehicle's model only (camera, rise, fire, shot
+                                                            stay); with a group, play it once from its first frame
+    Keys: End in a vehicle sends the chat command /eject.
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
                                                             weapon animation rate (shots leave sooner)
@@ -77,6 +79,8 @@ namespace mwmp
 
         // While in a vehicle, where the player's projectiles start and which way they fly (toward the crosshair)
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
+        /// A key went down outside menus and text entry. True if it was ours (End in a vehicle sends /eject).
+        static bool onKeyPressed(int scancode);
         /// The local player started a melee swing (chop, slash or thrust): the driven vehicle plays its attack group
         static void onMeleeSwing(const std::string &attackType);
         /// While in a vehicle: draw scale and speed for the player's shots (0 = leave as is). False outside a vehicle.

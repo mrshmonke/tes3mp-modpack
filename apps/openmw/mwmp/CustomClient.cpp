@@ -45,6 +45,8 @@
 
 #include "DedicatedPlayer.hpp"
 #include "LocalPlayer.hpp"
+#include <SDL_scancode.h>
+
 #include "Main.hpp"
 #include "Networking.hpp"
 #include "ObjectList.hpp"
@@ -564,14 +566,18 @@ namespace mwmp
         if (verb == "model")
         {
             // mm model <path>: swap the drawn vehicle only; camera, rise, fire points and shot settings stay
-            if (state.mode == Mode::Driver && tokens.size() > 2 && tokens[2] != state.model)
+            // mm model <path> <group>: also play that group once from its first frame, with no frame of idle before it
+            if (state.mode == Mode::Driver && tokens.size() > 2)
             {
-                state.model = tokens[2];
-                createVisual();
+                if (tokens[2] != state.model)
+                {
+                    state.model = tokens[2];
+                    createVisual();
+                }
+                if (tokens.size() > 3)
+                    playGroup(Misc::StringUtils::lowerCase(tokens[3]), false, 1.f);
                 // Pose and place it now, so the new model never shows a frame at the origin or in its bind pose
                 updateVisual(0.f);
-                if (state.animation)
-                    state.animation->runAnimation(0.f);
             }
             return true;
         }
@@ -596,7 +602,15 @@ namespace mwmp
         if (verb == "anim")
         {
             if (tokens.size() > 2)
-                playGroup(Misc::StringUtils::lowerCase(tokens[2]), false, 1.f);
+            {
+                std::string group = Misc::StringUtils::lowerCase(tokens[2]);
+                if (state.animation && state.oneShotGroup == group)
+                    state.animation->disable(group);
+                playGroup(group, false, 1.f);
+                // Pose it now: the group shows its first frame this frame
+                if (state.animation)
+                    state.animation->runAnimation(0.f);
+            }
             return true;
         }
 
@@ -847,6 +861,21 @@ namespace mwmp
             return false;
         scale = state.shotScale;
         speed = state.shotSpeed;
+        return true;
+    }
+
+    bool CustomClient::onKeyPressed(int scancode)
+    {
+        // End climbs out of a vehicle: one key nobody hits by accident, sent as the server's own chat command
+        if (scancode != SDL_SCANCODE_END || state.mode == Mode::None)
+            return false;
+        LocalPlayer *localPlayer = Main::get().getLocalPlayer();
+        Networking *networking = Main::get().getNetworking();
+        if (!localPlayer || !networking)
+            return false;
+        localPlayer->chatMessage = "/eject";
+        networking->getPlayerPacket(ID_CHAT_MESSAGE)->setPlayer(localPlayer);
+        networking->getPlayerPacket(ID_CHAT_MESSAGE)->Send();
         return true;
     }
 

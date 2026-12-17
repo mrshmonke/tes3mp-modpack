@@ -10,6 +10,8 @@
 
 #include "../mwworld/player.hpp"
 
+#include "../mwmp/CustomClient.hpp"
+
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
 #include "sdlmappings.hpp"
@@ -52,6 +54,11 @@ namespace MWInput
         }
 
         if (arg.repeat)
+            return;
+
+        // Custom client: End climbs out of a vehicle (works during a cutscene too, never while typing or in a menu)
+        if (!consumed && !MWBase::Environment::get().getWindowManager()->isGuiMode()
+                && mwmp::CustomClient::onKeyPressed(arg.keysym.scancode))
             return;
 
         MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
