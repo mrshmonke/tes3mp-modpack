@@ -95,7 +95,8 @@ namespace
         float hover = 0.f, hoverBob = 0.f, bobTime = 0.f;
         float surgeSpeed = 1.f, surgeJump = 1.f, surgeTime = 0.f;   // mm surge: timed speed and jump multipliers
         std::map<int, std::string> keys;           // mm key: scancode -> chat command sent while in the vehicle
-        float autoRate = 0.f, autoClock = 0.f;     // mm auto: shots per second while attack is held
+        float autoRate = 0.f, autoClock = 0.f;
+        bool armed = true;                         // mm armed 0: weapons stay put away, clicks do nothing     // mm auto: shots per second while attack is held
         size_t nextLaunch = 0;
 
         osg::ref_ptr<osg::PositionAttitudeTransform> node;
@@ -408,6 +409,7 @@ namespace
         state.tiltLength = state.tiltWidth = state.tiltPitch = state.tiltRoll = 0.f;
         state.hover = state.hoverBob = 0.f;
         state.autoRate = 0.f;
+        state.armed = true;
         state.surgeTime = 0.f;
         state.keys.clear();
         setHud("");
@@ -693,6 +695,13 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "armed")
+        {
+            // mm armed 0|1: 0 keeps this seat's weapons put away so a click does nothing; 1 (default) keeps them readied
+            state.armed = number(tokens, 2, 1.f) != 0.f;
+            return true;
+        }
+
         if (verb == "auto")
         {
             // mm auto <shots per second>: holding attack keeps firing; mm auto 0 = one shot per click
@@ -840,7 +849,17 @@ namespace mwmp
 
         // A vehicle with weapons keeps them readied: a click is always a shot, never a spell or an empty swing because
         // the player bumped the ready-magic or sheathe key
-        if (state.mode == Mode::Driver || !state.launchOffsets.empty())
+        if (state.mode != Mode::None && !state.armed)
+        {
+            // mm armed 0: this seat has no weapon (a driver with a gunner aboard), so a click does nothing at all
+            if (MWWorld::World *w = getWorldImp())
+            {
+                MWWorld::Player &controls = w->getPlayer();
+                if (controls.getDrawState() != MWMechanics::DrawState_Nothing)
+                    controls.setDrawState(MWMechanics::DrawState_Nothing);
+            }
+        }
+        else if (state.mode == Mode::Driver || !state.launchOffsets.empty())
         {
             if (MWWorld::World *w = getWorldImp())
             {
@@ -1040,7 +1059,7 @@ namespace mwmp
 
     void CustomClient::onMeleeSwing(const std::string &attackType)
     {
-        if (state.mode != Mode::Driver || !state.animation)
+        if (state.mode != Mode::Driver || !state.animation || !state.armed)
             return;
         // chop = attack1, slash = attack2, thrust = attack3; a model without that group cycles through what it has
         std::string swing = attackType == "slash" ? "attack2" : attackType == "thrust" ? "attack3" : "attack1";
