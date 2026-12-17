@@ -32,6 +32,10 @@
 #include "../mwphysics/constants.hpp"
 #include "../mwphysics/raycasting.hpp"
 
+#include "../mwmechanics/drawstate.hpp"
+
+#include "../mwworld/player.hpp"
+
 #include "../mwrender/animation.hpp"
 #include "../mwrender/camera.hpp"
 #include "../mwrender/renderingmanager.hpp"
@@ -671,6 +675,18 @@ namespace mwmp
             return;
 
         MWRender::Camera *camera = getCamera();
+
+        // A vehicle with weapons keeps them readied: a click is always a shot, never a spell or an empty swing because
+        // the player bumped the ready-magic or sheathe key
+        if (!state.launchOffsets.empty())
+        {
+            if (MWWorld::World *w = getWorldImp())
+            {
+                MWWorld::Player &controls = w->getPlayer();
+                if (controls.getDrawState() != MWMechanics::DrawState_Weapon)
+                    controls.setDrawState(MWMechanics::DrawState_Weapon);
+            }
+        }
 
         if (state.mode == Mode::Driver)
         {
