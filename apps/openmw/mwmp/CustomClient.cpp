@@ -89,6 +89,7 @@ namespace
         std::string driverName;
         std::vector<osg::Vec3f> launchOffsets;
         size_t nextSwing = 0;
+        float visualZ = 0.f;
         size_t nextLaunch = 0;
 
         osg::ref_ptr<osg::PositionAttitudeTransform> node;
@@ -277,7 +278,12 @@ namespace
 
         const ESM::Position &pos = player.getRefData().getPosition();
         osg::Vec3f position = pos.asVec3();
-        state.node->setPosition(position);
+        // The body rises and sinks smoothly when the driver steps onto or off something tall, instead of popping
+        if (!state.hasLastPosition || std::abs(position.z() - state.visualZ) > 3000.f)
+            state.visualZ = position.z();
+        else
+            state.visualZ += (position.z() - state.visualZ) * std::min(1.f, dt * 8.f);
+        state.node->setPosition(osg::Vec3f(position.x(), position.y(), state.visualZ));
         state.node->setAttitude(osg::Quat(pos.rot[2], osg::Vec3f(0, 0, -1)));
         state.node->setScale(osg::Vec3f(state.scale, state.scale, state.scale));
 
@@ -578,6 +584,17 @@ namespace mwmp
                     playGroup(Misc::StringUtils::lowerCase(tokens[3]), false, 1.f);
                 // Pose and place it now, so the new model never shows a frame at the origin or in its bind pose
                 updateVisual(0.f);
+            }
+            return true;
+        }
+
+        if (verb == "step")
+        {
+            // mm step <units>: how tall an obstacle the driven vehicle steps onto (the 7th drive number), changed live
+            if (state.mode == Mode::Driver)
+            {
+                state.step = osg::clampBetween(number(tokens, 2, 120.f), 0.f, 4000.f);
+                MWPhysics::setPlayerStepSizeUp(state.step);
             }
             return true;
         }

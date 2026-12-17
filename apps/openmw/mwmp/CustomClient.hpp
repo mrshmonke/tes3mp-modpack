@@ -24,6 +24,7 @@
       mm model <path> [group]                               swap the driven vehicle's model only (camera, rise, fire, shot
                                                             stay); with a group, play it once from its first frame
     Keys: End in a vehicle sends the chat command /eject.
+      mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
                                                             weapon animation rate (shots leave sooner)

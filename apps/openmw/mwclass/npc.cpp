@@ -1204,7 +1204,10 @@ namespace MWClass
             Start of custom client addition: a vehicle's driver always moves at the vehicle's speed
         */
         if (ptr == MWMechanics::getPlayer() && mwmp::CustomClient::isDriving() && moveSpeed > 0.f && !swimming)
-            moveSpeed = getRunSpeed(ptr) * mwmp::CustomClient::getSpeedMultiplier(sneaking);
+            // Boost on the sneak key itself: "sneaking" above also needs the sneak animation to be running, which a
+            // driver in the weapon stance doesn't reliably have
+            moveSpeed = getRunSpeed(ptr) * mwmp::CustomClient::getSpeedMultiplier(
+                sneaking || stats.getStance(MWMechanics::CreatureStats::Stance_Sneak));
         /*
             End of custom client addition
         */
