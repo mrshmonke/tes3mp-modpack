@@ -16,12 +16,19 @@ namespace MWPhysics
     float getPlayerStepSizeUp() { return sPlayerStepSizeUp.load(); }
     void setPlayerStepSizeUp(float value) { sPlayerStepSizeUp.store(value); }
 
+    // Custom client addition: the local player's walkable slope
+    static const float sDefaultSlopeCos = std::cos(osg::DegreesToRadians(sMaxSlope));
+    static std::atomic<float> sPlayerSlopeCos{sDefaultSlopeCos};
+    static thread_local float tSlopeCos = sDefaultSlopeCos;
+    void setPlayerMaxSlope(float degrees) { sPlayerSlopeCos.store(std::cos(osg::DegreesToRadians(degrees))); }
+    void useSlopeLimitFor(bool isPlayer) { tSlopeCos = isPlayer ? sPlayerSlopeCos.load() : sDefaultSlopeCos; }
+    float currentMaxSlopeCos() { return tSlopeCos; }
+
     static bool canStepDown(const ActorTracer &stepper)
     {
         if (!stepper.mHitObject)
             return false;
-        static const float sMaxSlopeCos = std::cos(osg::DegreesToRadians(sMaxSlope));
-        if (stepper.mPlaneNormal.z() <= sMaxSlopeCos)
+        if (stepper.mPlaneNormal.z() <= currentMaxSlopeCos())
             return false;
 
         return stepper.mHitObject->getBroadphaseHandle()->m_collisionFilterGroup != CollisionType_Actor;

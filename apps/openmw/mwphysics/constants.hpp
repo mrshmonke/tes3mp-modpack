@@ -8,6 +8,11 @@ namespace MWPhysics
     // Custom client addition: the local player's step height, raised while driving a vehicle
     float getPlayerStepSizeUp();
     void setPlayerStepSizeUp(float value);
+    // Custom client addition: the steepest slope the local player walks on (degrees), raised while driving a vehicle.
+    // The solver picks the limit for the actor it is working on with useSlopeLimitFor().
+    void setPlayerMaxSlope(float degrees);
+    void useSlopeLimitFor(bool isPlayer);
+    float currentMaxSlopeCos();
     static constexpr float sStepSizeDown = 62.0f;
 
     static constexpr float sMinStep = 10.0f; // hack to skip over tiny unwalkable slopes

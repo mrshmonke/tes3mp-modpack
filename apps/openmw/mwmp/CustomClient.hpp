@@ -30,6 +30,7 @@
       mm key <key name> [chat command]                      in the vehicle that key sends the chat command (SDL key names)
       mm surge <speed mult> <jump mult> <seconds>           timed burst on the vehicle's speed and the driver's jump
       mm armed 0|1                                          0 = this seat has no weapon: nothing readied, clicks do nothing
+      mm slope <degrees>                                    steepest ground the driven vehicle walks on (game default 49)
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and

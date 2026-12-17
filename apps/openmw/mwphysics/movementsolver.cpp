@@ -79,6 +79,7 @@ namespace MWPhysics
 
     osg::Vec3f MovementSolver::traceDown(const MWWorld::Ptr &ptr, const osg::Vec3f& position, Actor* actor, btCollisionWorld* collisionWorld, float maxHeight)
     {
+        useSlopeLimitFor(ptr.getCellRef().getRefId() == "player");   // custom client addition
         osg::Vec3f offset = actor->getCollisionObjectPosition() - ptr.getRefData().getPosition().asVec3();
 
         ActorTracer tracer;
@@ -120,6 +121,8 @@ namespace MWPhysics
     {
         auto* physicActor = actor.mActorRaw;
         const ESM::Position& refpos = actor.mRefpos;
+        // Custom client addition: a vehicle's driver walks steeper slopes
+        useSlopeLimitFor(physicActor->getPtr().getCellRef().getRefId() == "player");
         // Early-out for totally static creatures
         // (Not sure if gravity should still apply?)
         {

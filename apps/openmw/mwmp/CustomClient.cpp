@@ -400,6 +400,7 @@ namespace
         destroyVisual();
         setBodyHidden(false);
         MWPhysics::setPlayerStepSizeUp(MWPhysics::sStepSizeUp);
+        MWPhysics::setPlayerMaxSlope(MWPhysics::sMaxSlope);
         if (MWRender::Camera *camera = getCamera())
             camera->setVehicleMode(false, 0.f, 0.f);
         state.launchOffsets.clear();
@@ -706,6 +707,14 @@ namespace mwmp
         {
             // mm auto <shots per second>: holding attack keeps firing; mm auto 0 = one shot per click
             state.autoRate = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 30.f);
+            return true;
+        }
+
+        if (verb == "slope")
+        {
+            // mm slope <degrees>: the steepest ground the driven vehicle walks on (the game's own limit is 49)
+            if (state.mode == Mode::Driver)
+                MWPhysics::setPlayerMaxSlope(osg::clampBetween(number(tokens, 2, 49.f), 20.f, 85.f));
             return true;
         }
 
