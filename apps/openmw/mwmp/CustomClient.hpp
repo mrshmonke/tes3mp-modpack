@@ -24,6 +24,9 @@
       mm model <path> [group]                               swap the driven vehicle's model only (camera, rise, fire, shot
                                                             stay); with a group, play it once from its first frame
     Keys: End in a vehicle sends the chat command /eject.
+      mm tilt <length> <width>                              drawn vehicle pitches and rolls to the ground (0 = level)
+      mm hover <height> [bob]                               drawn vehicle floats above the driver's feet, bobbing
+      mm auto <shots per second>                            holding attack keeps firing (0 = one shot per click)
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
@@ -80,6 +83,8 @@ namespace mwmp
 
         // While in a vehicle, where the player's projectiles start and which way they fly (toward the crosshair)
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
+        /// The attack key's state as the weapon should see it: with mm auto, holding it becomes repeated presses
+        static bool filterAttackHeld(bool held);
         /// A key went down outside menus and text entry. True if it was ours (End in a vehicle sends /eject).
         static bool onKeyPressed(int scancode);
         /// The local player started a melee swing (chop, slash or thrust): the driven vehicle plays its attack group

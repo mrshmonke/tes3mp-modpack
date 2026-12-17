@@ -18,6 +18,7 @@
 */
 #include <components/openmw-mp/TimedLog.hpp>
 #include <components/openmw-mp/Utils.hpp>
+#include "../mwmp/CustomClient.hpp"
 #include "../mwmp/Main.hpp"
 #include "../mwmp/Networking.hpp"
 #include "../mwmp/LocalPlayer.hpp"
@@ -2096,9 +2097,11 @@ namespace MWMechanics
                 */
                 if (isPlayer)
                 {
-                    bool state = MWBase::Environment::get().getWorld()->getPlayer().getAttackingOrSpell();
+                    // Custom client: a vehicle's automatic weapon turns a held key into repeated presses
+                    bool state = mwmp::CustomClient::filterAttackHeld(
+                        MWBase::Environment::get().getWorld()->getPlayer().getAttackingOrSpell());
                     DrawState_ dstate = player.getClass().getNpcStats(player).getDrawState();
-                    ctrl->setAttackingOrSpell(world->getPlayer().getAttackingOrSpell());
+                    ctrl->setAttackingOrSpell(state);
 
                     if (dstate == DrawState_Weapon)
                     {

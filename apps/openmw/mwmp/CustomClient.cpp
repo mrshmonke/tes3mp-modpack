@@ -90,6 +90,10 @@ namespace
         std::vector<osg::Vec3f> launchOffsets;
         size_t nextSwing = 0;
         float visualZ = 0.f;
+        float tiltLength = 0.f, tiltWidth = 0.f;   // mm tilt: spans of the four ground samples (0 = level)
+        float tiltPitch = 0.f, tiltRoll = 0.f;     // smoothed, radians
+        float hover = 0.f, hoverBob = 0.f, bobTime = 0.f;
+        float autoRate = 0.f, autoClock = 0.f;     // mm auto: shots per second while attack is held
         size_t nextLaunch = 0;
 
         osg::ref_ptr<osg::PositionAttitudeTransform> node;
@@ -98,6 +102,7 @@ namespace
         std::string oneShotGroup;
         osg::Vec3f lastPosition;
         bool hasLastPosition = false;
+        bool reversing = false;
         float smoothedSpeed = 0.f;
 
         bool bodyHidden = false;
@@ -283,8 +288,39 @@ namespace
             state.visualZ = position.z();
         else
             state.visualZ += (position.z() - state.visualZ) * std::min(1.f, dt * 8.f);
-        state.node->setPosition(osg::Vec3f(position.x(), position.y(), state.visualZ));
-        state.node->setAttitude(osg::Quat(pos.rot[2], osg::Vec3f(0, 0, -1)));
+        osg::Quat yawTurn(pos.rot[2], osg::Vec3f(0, 0, -1));
+
+        // mm tilt: pitch and roll to the ground under the vehicle, from four samples
+        float pitchTarget = 0.f, rollTarget = 0.f;
+        if (state.tiltLength > 0.f && state.tiltWidth > 0.f)
+        {
+            MWWorld::World *world = getWorldImp();
+            auto ground = [&](float right, float forward)
+            {
+                osg::Vec3f at = position + yawTurn * osg::Vec3f(right, forward, 0.f);
+                float reach = std::max(state.tiltLength, state.tiltWidth);
+                MWPhysics::RayCastingResult hit = world->getRayCasting()->castRay(
+                    at + osg::Vec3f(0, 0, reach), at - osg::Vec3f(0, 0, reach), player);
+                return hit.mHit ? hit.mHitPos.z() : position.z();
+            };
+            if (world)
+            {
+                float front = ground(0.f, state.tiltLength * 0.5f), back = ground(0.f, -state.tiltLength * 0.5f);
+                float right = ground(state.tiltWidth * 0.5f, 0.f), left = ground(-state.tiltWidth * 0.5f, 0.f);
+                pitchTarget = osg::clampBetween(std::atan2(front - back, state.tiltLength), -0.7f, 0.7f);
+                rollTarget = osg::clampBetween(-std::atan2(right - left, state.tiltWidth), -0.7f, 0.7f);
+            }
+        }
+        float ease = std::min(1.f, dt * 6.f);
+        state.tiltPitch += (pitchTarget - state.tiltPitch) * ease;
+        state.tiltRoll += (rollTarget - state.tiltRoll) * ease;
+
+        // mm hover: drawn above the ground with a slow bob
+        state.bobTime += dt;
+        float lift = state.hover > 0.f ? state.hover + std::sin(state.bobTime * 2.2f) * state.hoverBob : 0.f;
+
+        state.node->setPosition(osg::Vec3f(position.x(), position.y(), state.visualZ + lift));
+        state.node->setAttitude(osg::Quat(state.tiltRoll, osg::Vec3f(0, 1, 0)) * osg::Quat(state.tiltPitch, osg::Vec3f(1, 0, 0)) * yawTurn);
         state.node->setScale(osg::Vec3f(state.scale, state.scale, state.scale));
 
         float speed = 0.f;
@@ -293,6 +329,9 @@ namespace
             osg::Vec3f delta = position - state.lastPosition;
             delta.z() = 0.f;
             speed = delta.length() / dt;
+            // Moving against the facing plays walkback, if the model has one
+            if (speed > 30.f)
+                state.reversing = delta * (yawTurn * osg::Vec3f(0, 1, 0)) < 0.f;
         }
         state.lastPosition = position;
         state.hasLastPosition = true;
@@ -312,7 +351,9 @@ namespace
                 if (strideSpeed <= 1.f)
                     strideSpeed = 150.f * std::max(0.1f, state.scale);
                 float mult = std::max(0.3f, std::min(3.f, state.smoothedSpeed / strideSpeed));
-                if (state.animation->hasAnimation("walkforward"))
+                if (state.reversing && state.animation->hasAnimation("walkback"))
+                    playGroup("walkback", true, mult);
+                else if (state.animation->hasAnimation("walkforward"))
                     playGroup("walkforward", true, mult);
                 else
                     playGroup("runforward", true, mult);
@@ -362,6 +403,9 @@ namespace
         state.shotScale = 0.f;
         state.shotSpeed = 0.f;
         state.weaponRate = 1.f;
+        state.tiltLength = state.tiltWidth = state.tiltPitch = state.tiltRoll = 0.f;
+        state.hover = state.hoverBob = 0.f;
+        state.autoRate = 0.f;
         setHud("");
     }
 
@@ -588,6 +632,29 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "tilt")
+        {
+            // mm tilt <length> <width>: the drawn vehicle pitches and rolls to the ground under it; mm tilt 0 = level
+            state.tiltLength = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 8000.f);
+            state.tiltWidth = osg::clampBetween(number(tokens, 3, state.tiltLength), 0.f, 8000.f);
+            return true;
+        }
+
+        if (verb == "hover")
+        {
+            // mm hover <height> [bob]: the drawn vehicle floats that far above the driver's feet, bobbing gently
+            state.hover = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 4000.f);
+            state.hoverBob = osg::clampBetween(number(tokens, 3, state.hover * 0.08f), 0.f, 1000.f);
+            return true;
+        }
+
+        if (verb == "auto")
+        {
+            // mm auto <shots per second>: holding attack keeps firing; mm auto 0 = one shot per click
+            state.autoRate = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 30.f);
+            return true;
+        }
+
         if (verb == "step")
         {
             // mm step <units>: how tall an obstacle the driven vehicle steps onto (the 7th drive number), changed live
@@ -722,6 +789,7 @@ namespace mwmp
             return;
 
         MWRender::Camera *camera = getCamera();
+        state.autoClock += dt;
 
         // A vehicle with weapons keeps them readied: a click is always a shot, never a spell or an empty swing because
         // the player bumped the ready-magic or sheathe key
@@ -879,6 +947,20 @@ namespace mwmp
         scale = state.shotScale;
         speed = state.shotSpeed;
         return true;
+    }
+
+    bool CustomClient::filterAttackHeld(bool held)
+    {
+        if (state.mode == Mode::None || state.autoRate <= 0.f)
+            return held;
+        if (!held)
+        {
+            state.autoClock = 0.f;
+            return false;
+        }
+        // Held = a press at the start of every period and a release half way through it
+        float period = 1.f / state.autoRate;
+        return std::fmod(state.autoClock, period) < period * 0.5f;
     }
 
     bool CustomClient::onKeyPressed(int scancode)
