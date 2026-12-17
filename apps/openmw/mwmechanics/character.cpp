@@ -2392,6 +2392,10 @@ void CharacterController::update(float duration)
             float height = cls.getCreatureStats(mPtr).land(isPlayer);
             float healthLost = getFallDamage(mPtr, height);
 
+            // Custom client: a vehicle's driver doesn't take fall damage (the vehicle steps off roofs and ledges)
+            if (mPtr == getPlayer() && mwmp::CustomClient::isDriving())
+                healthLost = 0.f;
+
             if (healthLost > 0.0f)
             {
                 const float fatigueTerm = cls.getCreatureStats(mPtr).getFatigueTerm();
