@@ -2648,6 +2648,15 @@ void CharacterController::update(float duration)
     moved.x() *= scale;
     moved.y() *= scale;
 
+    // Custom client addition: a driven vehicle moves at its set speed, not in the lurches of the driver's own (hidden)
+    // walk or sneak animation; without this, boost (sneak key) pulsed with the sneak stride and averaged far under its
+    // multiplier
+    if (speed > 0.f && mPtr == getPlayer() && mwmp::CustomClient::isDriving() && movement.z() == 0.f)
+    {
+        moved.x() = movement.x();
+        moved.y() = movement.y();
+    }
+
     // Ensure we're moving in generally the right direction...
     if (speed > 0.f && moved != osg::Vec3f())
     {
