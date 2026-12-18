@@ -578,6 +578,7 @@ namespace
         setBodyHidden(false);
         MWPhysics::setPlayerStepSizeUp(MWPhysics::sStepSizeUp);
         MWPhysics::setPlayerMaxSlope(MWPhysics::sMaxSlope);
+        MWPhysics::setPlayerWade(0.f);
         if (MWRender::Camera *camera = getCamera())
             camera->setVehicleMode(false, 0.f, 0.f);
         state.launchOffsets.clear();
@@ -951,6 +952,15 @@ namespace mwmp
                 LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: mend health %.0f -> %.0f (own maximum %.0f)",
                     before, health.getCurrent(), health.getModified());
             }
+            return true;
+        }
+
+        if (verb == "wade")
+        {
+            // mm wade <depth>: the driven vehicle walks on the bottom in water up to this deep (no swimming, no
+            // drowning, full speed); deeper than that it floats with that much of it under water. 0 = off
+            if (state.mode == Mode::Driver)
+                MWPhysics::setPlayerWade(osg::clampBetween(number(tokens, 2, 0.f), 0.f, 6000.f));
             return true;
         }
 

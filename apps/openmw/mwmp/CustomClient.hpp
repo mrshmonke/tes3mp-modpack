@@ -38,6 +38,7 @@
       mm handling car <accel> <turn deg/s>                  keys are throttle (with momentum) and steering, mouse looks around
       mm handling hover <accel> <lean deg>                  strafing with glide, leaning into moves; mm handling walk = default
       mm turret <node name> [gunner name]                   that node of the drawn vehicle turns to the gunner's facing
+      mm wade <depth>                                       driven vehicle walks the bottom in water up to this deep
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and

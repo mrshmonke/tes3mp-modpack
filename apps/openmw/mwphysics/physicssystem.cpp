@@ -1,4 +1,5 @@
 #include "physicssystem.hpp"
+#include "constants.hpp"
 
 #include <LinearMath/btIDebugDraw.h>
 #include <LinearMath/btVector3.h>
@@ -962,6 +963,9 @@ namespace MWPhysics
         mFlying = world->isFlying(ptr);
         mSwimming = world->isSwimming(ptr);
         mWantJump = ptr.getClass().getMovementSettings(ptr).mPosition[2] != 0;
+        // Custom client addition: a wading vehicle's driver meets the water lower down
+        if (ptr.getCellRef().getRefId() == "player")
+            mWaterlevel -= getPlayerWade();
         auto& stats = ptr.getClass().getCreatureStats(ptr);
         const bool godmode = ptr == world->getPlayerConstPtr() && world->getGodModeState();
         mFloatToSurface = stats.isDead() || (!godmode && stats.getMagicEffects().get(ESM::MagicEffect::Paralyze).getModifier() > 0);

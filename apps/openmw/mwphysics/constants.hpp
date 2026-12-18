@@ -13,6 +13,10 @@ namespace MWPhysics
     void setPlayerMaxSlope(float degrees);
     void useSlopeLimitFor(bool isPlayer);
     float currentMaxSlopeCos();
+    // Custom client addition: how deep the local player's vehicle wades. Water is treated as this much lower for the
+    // player, so the driver walks on the bottom instead of swimming until the water is deeper than that.
+    void setPlayerWade(float depth);
+    float getPlayerWade();
     static constexpr float sStepSizeDown = 62.0f;
 
     static constexpr float sMinStep = 10.0f; // hack to skip over tiny unwalkable slopes

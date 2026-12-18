@@ -83,6 +83,7 @@
 #include "../mwphysics/collisiontype.hpp"
 #include "../mwphysics/object.hpp"
 #include "../mwphysics/constants.hpp"
+#include "../mwphysics/constants.hpp"
 
 #include "datetimemanager.hpp"
 #include "player.hpp"
@@ -2685,6 +2686,10 @@ namespace MWWorld
         osg::Vec3f pos (object.getRefData().getPosition().asVec3());
 
         pos.z() += heightRatio*2*mPhysics->getRenderingHalfExtents(object).z();
+
+        // Custom client addition: a wading vehicle's driver is only in the water once it is deeper than the vehicle wades
+        if (object.getCellRef().getRefId() == "player")
+            pos.z() += MWPhysics::getPlayerWade();
 
         const CellStore *currCell = object.isInCell() ? object.getCell() : nullptr; // currCell == nullptr should only happen for player, during initial startup
 

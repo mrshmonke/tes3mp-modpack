@@ -24,6 +24,10 @@ namespace MWPhysics
     void useSlopeLimitFor(bool isPlayer) { tSlopeCos = isPlayer ? sPlayerSlopeCos.load() : sDefaultSlopeCos; }
     float currentMaxSlopeCos() { return tSlopeCos; }
 
+    static std::atomic<float> sPlayerWade{0.f};
+    void setPlayerWade(float depth) { sPlayerWade.store(depth); }
+    float getPlayerWade() { return sPlayerWade.load(); }
+
     static bool canStepDown(const ActorTracer &stepper)
     {
         if (!stepper.mHitObject)
