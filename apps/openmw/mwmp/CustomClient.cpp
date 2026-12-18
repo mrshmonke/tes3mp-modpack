@@ -1533,7 +1533,9 @@ namespace mwmp
         osg::Vec3f target = hit.mHit ? hit.mHitPos : to;
 
         osg::Vec3f direction = target - position;
-        if (direction.length2() < 1.f)
+        // Something right in front of the muzzle (or between the camera and the vehicle): fire straight along the
+        // view rather than bending the shot into it at the rider's face
+        if (direction * forward < 400.f)
             direction = forward;
         orientation.makeRotate(osg::Vec3f(0, 1, 0), direction);
         LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: shot from %.0f %.0f %.0f toward %.0f %.0f %.0f (%s)",
