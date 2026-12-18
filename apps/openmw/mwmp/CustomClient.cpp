@@ -500,7 +500,9 @@ namespace
         if (state.climb > 0.f && before >= 0.f && before < 0.3f && state.blockedTime >= 0.3f)
         {
             const MWPhysics::RayCastingInterface *probe = world->getRayCasting();
-            for (float reach = 120.f; reach <= 1200.f; reach += 90.f)
+            // a small vehicle with a low climb only looks a short way ahead (a kerb, not a temple 1000 units off)
+            const float farthest = osg::clampBetween(state.climb * 2.f, 210.f, 1200.f);
+            for (float reach = 120.f; reach <= farthest; reach += 90.f)
             {
                 osg::Vec3f over = at + heading * reach;
                 MWPhysics::RayCastingResult top = probe->castRay(over + osg::Vec3f(0, 0, state.climb), over - osg::Vec3f(0, 0, 60), player);
