@@ -570,11 +570,11 @@ namespace
         if (!state.hud)
         {
             state.hud = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>("SandText",
-                MyGUI::IntCoord(0, view.height - 44, view.width, 30), MyGUI::Align::Default, "HUD");
+                MyGUI::IntCoord(0, 36, view.width, 30), MyGUI::Align::Default, "HUD");
             state.hud->setTextAlign(MyGUI::Align::Center);
             state.hud->setNeedMouseFocus(false);
         }
-        state.hud->setCoord(MyGUI::IntCoord(0, view.height - 44, view.width, 30));
+        state.hud->setCoord(MyGUI::IntCoord(0, 36, view.width, 30));
         state.hud->setCaption(MyGUI::UString(text));
     }
 

@@ -46,7 +46,7 @@
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
                                                             weapon animation rate (shots leave sooner)
       mm shotfor <creature refId> <scale>                   draw scale for shots by OTHER players disguised as that creature
-      mm hud <text>                                         one-line vehicle HUD at the bottom centre of the screen
+      mm hud <text>                                         one-line vehicle HUD at the top centre of the screen
       mm hud off                                            hide it
       mm off                                                leave vehicle mode
       mm cam <seconds> <x y z tx ty tz> [...]               scripted camera through keys (position, look-at),
