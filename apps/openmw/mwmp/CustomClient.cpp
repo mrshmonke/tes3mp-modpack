@@ -138,6 +138,7 @@ namespace
         std::string turretNode, turretGunner;      // mm turret
         osg::ref_ptr<TurretCallback> turret;
         float boostHeld = 0.f;                     // seconds since the speed code last saw the boost key down
+        bool boostLogged = false;
         float boostBlend = 0.f;                    // 0..1 eased: camera drops back and the view widens
         float autoRate = 0.f, autoClock = 0.f;
         bool armed = true;                         // mm armed 0: weapons stay put away, clicks do nothing     // mm auto: shots per second while attack is held
@@ -1109,6 +1110,14 @@ namespace mwmp
             state.boostHeld += dt;
             bool pushing = state.mode == Mode::Driver && state.smoothedSpeed > 60.f
                 && (state.boostHeld < 0.15f || (state.surgeTime > 0.f && state.surgeSpeed > 1.05f));
+            // one log line per press, so "boost did nothing" can be checked afterwards
+            bool held = state.mode == Mode::Driver && state.boostHeld < 0.15f;
+            if (held != state.boostLogged)
+            {
+                state.boostLogged = held;
+                LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: boost %s at ground speed %.0f (x%.2f)",
+                    held ? "on" : "off", state.smoothedSpeed, state.boost);
+            }
             float before = state.boostBlend;
             state.boostBlend += ((pushing ? 1.f : 0.f) - state.boostBlend) * std::min(1.f, dt * (pushing ? 4.f : 2.5f));
             if (state.boostBlend < 0.003f)
