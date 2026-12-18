@@ -12,6 +12,7 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwworld/cellstore.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/ptr.hpp"
 #include "../mwworld/refdata.hpp"
@@ -416,6 +417,17 @@ namespace MWRender
             MWPhysics::RayCastingResult hit = vehicleRayCasting->castSphere(vehicleFocal, vehicleCam, vehicleObstacleLimit);
             if (hit.mHit)
                 mCameraDistance = std::max(150.f, static_cast<float>((hit.mHitPos + hit.mHitNormal * vehicleObstacleLimit - vehicleFocal).length()));
+            // Over water the camera stays above the surface (looking up from a boat must not dunk it)
+            if (!mTrackingPtr.isEmpty() && mTrackingPtr.isInCell() && mTrackingPtr.getCell()->getCell()->hasWater())
+            {
+                const double surface = mTrackingPtr.getCell()->getWaterLevel() + 40.0;
+                getPosition(vehicleFocal, vehicleCam);
+                if (vehicleFocal.z() > surface && vehicleCam.z() < surface)
+                {
+                    double keep = (vehicleFocal.z() - surface) / (vehicleFocal.z() - vehicleCam.z());
+                    mCameraDistance = std::max(150.f, static_cast<float>(mCameraDistance * keep));
+                }
+            }
             return;
         }
 

@@ -1379,6 +1379,9 @@ namespace mwmp
             bool braking = forward * state.throttle < 0.f;
             approach(state.throttle, forward, forward == 0.f ? step * 0.6f : braking ? step * 2.f : step);
             approach(state.steer, side, dt * 5.f);
+            // reverse gear is slower than forward
+            if (state.throttle < -0.55f)
+                state.throttle = -0.55f;
             // steering needs motion, and reverses when backing up
             float grip = std::min(1.f, std::abs(state.throttle) * 2.f) * (state.throttle < 0.f ? -1.f : 1.f);
             movement.mRotation[2] += state.steer * grip * state.handlingTurn * dt;
