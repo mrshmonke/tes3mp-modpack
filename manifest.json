@@ -171,5 +171,16 @@
   "server": {
     "address": "mcgraw-sears.tun.ply.gg",
     "port": 44277
+  },
+  "client": {
+    "build": 26,
+    "windows": {
+      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-26-windows/tes3mp-client-windows-26.zip",
+      "sha256": "6ad9a7dcdf5ad9ddcdffa223ff23e34423f7f493afcf0bc900b500aee84e9b1d"
+    },
+    "linux": {
+      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-26-linux/tes3mp-client-linux-26.tar.gz",
+      "sha256": "491ac29cc13233ba35991f3b1342567a9143d94bbc877aded2740a9a5b0cc4c0"
+    }
   }
 }
