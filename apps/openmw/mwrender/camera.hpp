@@ -105,6 +105,7 @@ namespace MWRender
         float mVehicleMaxDistance = 2500.f;
         float mVehicleRise = 0.f;
         float mVehicleYawOffset = 0.f;     // free look around a vehicle whose heading is steered with the keys
+        float mVehicleBoost = 0.f;
         float mVehicleAvoidPitch = 0.f;    // extra look-down while something is between the camera and the vehicle
         float mVehicleLastDuration = 0.f;
         float mVehicleHeight = 400.f;
@@ -130,6 +131,8 @@ namespace MWRender
         /// Yaw of the view: the player's facing plus the free-look offset of a steered vehicle
         float getVehicleLookYaw() const { return mVehicleMode ? mYaw + mVehicleYawOffset : mYaw; }
         void setVehicleYawOffset(float offset) { mVehicleYawOffset = offset; }
+        /// 0..1: how hard the vehicle is boosting; the chase camera drops back a little
+        void setVehicleBoost(float blend) { mVehicleBoost = blend; }
         void setVehicleRise(float rise);
         void setVehicleFocus(bool hasFocus, const osg::Vec3d& focus = osg::Vec3d());
         bool isVehicleMode() const { return mVehicleMode; }

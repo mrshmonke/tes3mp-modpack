@@ -24,6 +24,7 @@
 #include <MyGUI_ImageBox.h>
 
 #include <components/misc/stringops.hpp>
+#include <components/settings/settings.hpp>
 #include <components/openmw-mp/TimedLog.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 
@@ -136,6 +137,8 @@ namespace
         float lookYaw = 0.f, lookIdle = 0.f;       // car: free look offset and time since the mouse moved
         std::string turretNode, turretGunner;      // mm turret
         osg::ref_ptr<TurretCallback> turret;
+        float boostHeld = 0.f;                     // seconds since the speed code last saw the boost key down
+        float boostBlend = 0.f;                    // 0..1 eased: camera drops back and the view widens
         float autoRate = 0.f, autoClock = 0.f;
         bool armed = true;                         // mm armed 0: weapons stay put away, clicks do nothing     // mm auto: shots per second while attack is held
         size_t nextLaunch = 0;
@@ -584,6 +587,10 @@ namespace
         state.hover = state.hoverBob = 0.f;
         state.autoRate = 0.f;
         state.armed = true;
+        if (state.boostBlend > 0.f)
+            if (MWWorld::World *w = getWorldImp())
+                w->getRenderingManager()->resetFieldOfView();
+        state.boostBlend = 0.f;
         state.handling = Handling::Walk;
         state.throttle = state.slide = state.steer = state.lookYaw = 0.f;
         state.turretNode.clear();
@@ -1096,6 +1103,30 @@ namespace mwmp
 
         MWRender::Camera *camera = getCamera();
         state.autoClock += dt;
+
+        // Boost and surge should feel like something: the chase camera drops back and the view widens, eased
+        {
+            state.boostHeld += dt;
+            bool pushing = state.mode == Mode::Driver && state.smoothedSpeed > 60.f
+                && (state.boostHeld < 0.15f || (state.surgeTime > 0.f && state.surgeSpeed > 1.05f));
+            float before = state.boostBlend;
+            state.boostBlend += ((pushing ? 1.f : 0.f) - state.boostBlend) * std::min(1.f, dt * (pushing ? 4.f : 2.5f));
+            if (state.boostBlend < 0.003f)
+                state.boostBlend = 0.f;
+            if (state.boostBlend != before)
+            {
+                if (camera)
+                    camera->setVehicleBoost(state.boostBlend);
+                if (MWWorld::World *w = getWorldImp())
+                {
+                    if (state.boostBlend > 0.f)
+                        w->getRenderingManager()->overrideFieldOfView(
+                            Settings::Manager::getFloat("field of view", "Camera") + 9.f * state.boostBlend);
+                    else
+                        w->getRenderingManager()->resetFieldOfView();
+                }
+            }
+        }
         if (state.surgeTime > 0.f)
             state.surgeTime -= dt;
 
@@ -1240,6 +1271,8 @@ namespace mwmp
 
     float CustomClient::getSpeedMultiplier(bool boosting)
     {
+        if (boosting)
+            state.boostHeld = 0.f;
         return state.speed * (boosting ? state.boost : 1.f) * (state.surgeTime > 0.f ? state.surgeSpeed : 1.f);
     }
 
