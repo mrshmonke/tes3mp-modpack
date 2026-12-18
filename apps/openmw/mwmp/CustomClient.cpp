@@ -9,6 +9,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -154,6 +155,7 @@ namespace
         bool hasLastPosition = false;
         bool reversing = false;
         float blockedTime = 0.f;
+        std::set<std::string> climbNever;          // refIds the vehicle never climbs onto (lower case)
         float climb = 0.f;                         // mm climb: tallest obstacle the vehicle gets onto (0 = off)
         float vaultBlend = 0.f;                    // seconds left of easing the drawn vehicle after a climb
         osg::Vec3f visualXY;
@@ -504,6 +506,9 @@ namespace
                 MWPhysics::RayCastingResult top = probe->castRay(over + osg::Vec3f(0, 0, state.climb), over - osg::Vec3f(0, 0, 60), player);
                 if (!top.mHit || top.mHitNormal.z() < 0.64f)
                     continue;
+                if (!top.mHitObject.isEmpty() && !state.climbNever.empty()
+                    && state.climbNever.count(Misc::StringUtils::lowerCase(top.mHitObject.getCellRef().getRefId())))
+                    continue;
                 float rise = top.mHitPos.z() - at.z();
                 if (rise < 25.f || rise > state.climb - 5.f)
                     continue;
@@ -563,11 +568,11 @@ namespace
         if (!state.hud)
         {
             state.hud = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>("SandText",
-                MyGUI::IntCoord(0, view.height / 2 + 40, view.width, 30), MyGUI::Align::Default, "HUD");
+                MyGUI::IntCoord(0, view.height - 96, view.width, 30), MyGUI::Align::Default, "HUD");
             state.hud->setTextAlign(MyGUI::Align::Center);
             state.hud->setNeedMouseFocus(false);
         }
-        state.hud->setCoord(MyGUI::IntCoord(0, view.height / 2 + 40, view.width, 30));
+        state.hud->setCoord(MyGUI::IntCoord(0, view.height - 96, view.width, 30));
         state.hud->setCaption(MyGUI::UString(text));
     }
 
@@ -601,6 +606,7 @@ namespace
         state.turretGunner.clear();
         state.turret = nullptr;
         state.climb = 0.f;
+        state.climbNever.clear();
         state.meleeReach = 0.f;
         state.meleeHeight = 0.f;
         state.vaultBlend = 0.f;
@@ -981,6 +987,10 @@ namespace mwmp
         {
             // mm climb <height>: blocked by something up to this tall, the driven vehicle steps onto it (0 = off)
             state.climb = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 4000.f);
+            // further words: refIds it never climbs onto (a tower with no way down)
+            state.climbNever.clear();
+            for (size_t i = 3; i < tokens.size(); ++i)
+                state.climbNever.insert(Misc::StringUtils::lowerCase(tokens[i]));
             return true;
         }
 

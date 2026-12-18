@@ -33,6 +33,7 @@
       mm slope <degrees>                                    steepest ground the driven vehicle walks on (game default 49)
       mm mend                                               fill health to its fortified maximum (send before removing a
                                                             vehicle's Fortify Health armour so a hurt driver survives)
+      mm climb <height> [refId ...]  (refIds = never climb onto these)
       mm climb <height>                                     blocked by a wall, house or rock up to this tall, the driven
                                                             vehicle steps onto it (0 = off)
       mm handling car <accel> <turn deg/s>                  keys are throttle (with momentum) and steering, mouse looks around
@@ -45,7 +46,7 @@
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
                                                             weapon animation rate (shots leave sooner)
       mm shotfor <creature refId> <scale>                   draw scale for shots by OTHER players disguised as that creature
-      mm hud <text>                                         one-line vehicle HUD under the crosshair
+      mm hud <text>                                         one-line vehicle HUD at the bottom centre of the screen
       mm hud off                                            hide it
       mm off                                                leave vehicle mode
       mm cam <seconds> <x y z tx ty tz> [...]               scripted camera through keys (position, look-at),
