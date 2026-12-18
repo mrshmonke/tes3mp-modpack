@@ -35,6 +35,9 @@
                                                             vehicle's Fortify Health armour so a hurt driver survives)
       mm climb <height>                                     blocked by a wall, house or rock up to this tall, the driven
                                                             vehicle steps onto it (0 = off)
+      mm handling car <accel> <turn deg/s>                  keys are throttle (with momentum) and steering, mouse looks around
+      mm handling hover <accel> <lean deg>                  strafing with glide, leaning into moves; mm handling walk = default
+      mm turret <node name> [gunner name]                   that node of the drawn vehicle turns to the gunner's facing
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
       mm shot <scale> [speed] [rate]                        the player's shots in the vehicle: draw scale, speed, and
@@ -58,6 +61,11 @@
 namespace MWWorld
 {
     class Ptr;
+}
+
+namespace MWMechanics
+{
+    struct Movement;
 }
 
 namespace mwmp
@@ -93,6 +101,10 @@ namespace mwmp
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
         /// Multiplier on the driver's jump while an mm surge lasts (1 otherwise)
         static float getJumpMultiplier();
+        /// Mouse yaw in a key-steered vehicle: true if it was taken as a look around instead of turning the player
+        static bool steerLook(float yaw);
+        /// Turns the player's movement keys into the driven vehicle's throttle, steering and glide (mm handling)
+        static void applyHandling(MWMechanics::Movement &movement, float dt);
         /// The attack key's state as the weapon should see it: with mm auto, holding it becomes repeated presses
         static bool filterAttackHeld(bool held);
         /// A key went down outside menus and text entry. True if it was ours (End in a vehicle sends /eject).

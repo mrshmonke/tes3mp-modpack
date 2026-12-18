@@ -13,6 +13,9 @@
 #include <vector>
 
 #include <osg/Group>
+#include <components/sceneutil/visitor.hpp>
+#include <osg/NodeCallback>
+#include <osg/MatrixTransform>
 #include <osg/PositionAttitudeTransform>
 
 #include <MyGUI_Gui.h>
@@ -73,6 +76,33 @@ namespace
     std::map<std::string, float> remoteShotScales;
 
     enum class Mode { None, Driver, Gunner };
+    enum class Handling { Walk, Car, Hover };
+
+    // mm turret: turns one node of the drawn vehicle about its up axis, on top of whatever its animation does
+    class TurretCallback : public osg::NodeCallback
+    {
+    public:
+        float mAngle = 0.f;
+        void operator()(osg::Node *node, osg::NodeVisitor *nv) override
+        {
+            traverse(node, nv);   // the animation's own controllers first
+            if (osg::MatrixTransform *bone = dynamic_cast<osg::MatrixTransform*>(node))
+            {
+                // a node nothing animates still holds what was written last frame: start from its rest pose then
+                if (mWritten && bone->getMatrix() == mLast)
+                    bone->setMatrix(mRest);
+                else
+                    mRest = bone->getMatrix();
+                osg::Matrix turned = osg::Matrix::rotate(mAngle, osg::Vec3f(0, 0, -1)) * mRest;
+                bone->setMatrix(turned);
+                mLast = turned;
+                mWritten = true;
+            }
+        }
+    private:
+        osg::Matrix mRest, mLast;
+        bool mWritten = false;
+    };
 
     struct State
     {
@@ -97,6 +127,15 @@ namespace
         float hover = 0.f, hoverBob = 0.f, bobTime = 0.f;
         float surgeSpeed = 1.f, surgeJump = 1.f, surgeTime = 0.f;   // mm surge: timed speed and jump multipliers
         std::map<int, std::string> keys;           // mm key: scancode -> chat command sent while in the vehicle
+        Handling handling = Handling::Walk;        // mm handling
+        float handlingAccel = 1.5f;                // how fast throttle builds, 1/s
+        float handlingTurn = 1.5f;                 // car: steering rate, rad/s
+        float handlingLean = 0.f;                  // hover: lean into moves, rad
+        float throttle = 0.f, slide = 0.f;         // eased forward and sideways drive, -1..1
+        float steer = 0.f;                         // eased steering input, -1..1
+        float lookYaw = 0.f, lookIdle = 0.f;       // car: free look offset and time since the mouse moved
+        std::string turretNode, turretGunner;      // mm turret
+        osg::ref_ptr<TurretCallback> turret;
         float autoRate = 0.f, autoClock = 0.f;
         bool armed = true;                         // mm armed 0: weapons stay put away, clicks do nothing     // mm auto: shots per second while attack is held
         size_t nextLaunch = 0;
@@ -228,6 +267,7 @@ namespace
         state.currentGroup.clear();
         state.oneShotGroup.clear();
         state.hasLastPosition = false;
+        state.turret = nullptr;
     }
 
     void createVisual()
@@ -282,6 +322,8 @@ namespace
             state.oneShotGroup = group;
     }
 
+    bool findDriver(const std::string &name, osg::Vec3f &position, float &yaw);
+
     void updateVisual(float dt)
     {
         if (!state.animation || !state.node)
@@ -310,14 +352,50 @@ namespace
                 float reach = std::max(state.tiltLength, state.tiltWidth);
                 MWPhysics::RayCastingResult hit = world->getRayCasting()->castRay(
                     at + osg::Vec3f(0, 0, reach), at - osg::Vec3f(0, 0, reach), player);
-                return hit.mHit ? hit.mHitPos.z() : position.z();
+                // a wall or a drop is not ground to lean on: only heights the vehicle could be resting across count
+                if (!hit.mHit || std::abs(hit.mHitPos.z() - position.z()) > reach * 0.35f)
+                    return position.z();
+                return hit.mHitPos.z();
             };
             if (world)
             {
                 float front = ground(0.f, state.tiltLength * 0.5f), back = ground(0.f, -state.tiltLength * 0.5f);
                 float right = ground(state.tiltWidth * 0.5f, 0.f), left = ground(-state.tiltWidth * 0.5f, 0.f);
-                pitchTarget = osg::clampBetween(std::atan2(front - back, state.tiltLength), -0.7f, 0.7f);
-                rollTarget = osg::clampBetween(-std::atan2(right - left, state.tiltWidth), -0.7f, 0.7f);
+                pitchTarget = osg::clampBetween(std::atan2(front - back, state.tiltLength), -0.5f, 0.5f);
+                rollTarget = osg::clampBetween(-std::atan2(right - left, state.tiltWidth), -0.5f, 0.5f);
+            }
+        }
+        // a hover vehicle leans into its moves: nose down going forward, banking into a slide
+        if (state.handling == Handling::Hover && state.handlingLean > 0.f)
+        {
+            pitchTarget -= state.throttle * state.handlingLean * 0.5f;
+            rollTarget += state.slide * state.handlingLean;
+        }
+
+        // mm turret: the named node follows the gunner's facing (or this player's own view)
+        if (!state.turretNode.empty())
+        {
+            if (!state.turret)
+            {
+                SceneUtil::FindByNameVisitor find(state.turretNode);
+                state.node->accept(find);
+                if (find.mFoundNode)
+                {
+                    state.turret = new TurretCallback;
+                    find.mFoundNode->addUpdateCallback(state.turret);
+                }
+                else
+                    state.turretNode.clear();
+            }
+            if (state.turret)
+            {
+                float aim = pos.rot[2];
+                osg::Vec3f unused;
+                if (!state.turretGunner.empty())
+                    findDriver(state.turretGunner, unused, aim);
+                else if (MWRender::Camera *view = getCamera())
+                    aim = -view->getVehicleLookYaw();
+                state.turret->mAngle = aim - pos.rot[2];
             }
         }
         float ease = std::min(1.f, dt * 6.f);
@@ -506,6 +584,11 @@ namespace
         state.hover = state.hoverBob = 0.f;
         state.autoRate = 0.f;
         state.armed = true;
+        state.handling = Handling::Walk;
+        state.throttle = state.slide = state.steer = state.lookYaw = 0.f;
+        state.turretNode.clear();
+        state.turretGunner.clear();
+        state.turret = nullptr;
         state.climb = 0.f;
         state.vaultBlend = 0.f;
         state.surgeTime = 0.f;
@@ -790,6 +873,43 @@ namespace mwmp
             state.surgeSpeed = osg::clampBetween(number(tokens, 2, 1.f), 0.1f, 10.f);
             state.surgeJump = osg::clampBetween(number(tokens, 3, 1.f), 0.1f, 10.f);
             state.surgeTime = osg::clampBetween(number(tokens, 4, 0.f), 0.f, 600.f);
+            return true;
+        }
+
+        if (verb == "handling")
+        {
+            // mm handling car <accel> <turn deg/s>: forward/back are throttle with momentum, left/right steer the
+            //   heading, no strafing, and the mouse looks around the vehicle without turning it
+            // mm handling hover <accel> <lean deg>: strafing with glide, leaning into moves
+            // mm handling walk: back to the default (direct, like a person)
+            // accel = how fast it reaches full speed, in 1/seconds (1.5 = two thirds of a second)
+            std::string kind = tokens.size() > 2 ? Misc::StringUtils::lowerCase(tokens[2]) : "walk";
+            state.handling = kind == "car" ? Handling::Car : kind == "hover" ? Handling::Hover : Handling::Walk;
+            state.handlingAccel = osg::clampBetween(number(tokens, 3, 1.5f), 0.1f, 20.f);
+            if (state.handling == Handling::Car)
+                state.handlingTurn = osg::DegreesToRadians(osg::clampBetween(number(tokens, 4, 90.f), 5.f, 360.f));
+            else
+                state.handlingLean = osg::DegreesToRadians(osg::clampBetween(number(tokens, 4, 0.f), 0.f, 45.f));
+            state.throttle = state.slide = state.steer = state.lookYaw = 0.f;
+            if (MWRender::Camera *camera = getCamera())
+                camera->setVehicleYawOffset(0.f);
+            return true;
+        }
+
+        if (verb == "turret")
+        {
+            // mm turret <node name> [gunner name]: that node of the drawn vehicle turns to the named gunner's facing,
+            // or to this player's own view when no name is given; mm turret alone stops it
+            if (state.turret && state.node)
+            {
+                SceneUtil::FindByNameVisitor find(state.turretNode);
+                state.node->accept(find);
+                if (find.mFoundNode)
+                    find.mFoundNode->removeUpdateCallback(state.turret);
+            }
+            state.turret = nullptr;
+            state.turretNode = tokens.size() > 2 ? tokens[2] : "";
+            state.turretGunner = joinFrom(tokens, 3);
             return true;
         }
 
@@ -1153,6 +1273,65 @@ namespace mwmp
         return state.mode == Mode::Driver && state.surgeTime > 0.f ? state.surgeJump : 1.f;
     }
 
+    bool CustomClient::steerLook(float yaw)
+    {
+        if (state.mode != Mode::Driver || state.handling != Handling::Car)
+            return false;
+        state.lookYaw += yaw;
+        if (state.lookYaw > osg::PI) state.lookYaw -= 2.f * osg::PI;
+        if (state.lookYaw < -osg::PI) state.lookYaw += 2.f * osg::PI;
+        state.lookIdle = 0.f;
+        if (MWRender::Camera *camera = getCamera())
+            camera->setVehicleYawOffset(-state.lookYaw);
+        return true;
+    }
+
+    void CustomClient::applyHandling(MWMechanics::Movement &movement, float dt)
+    {
+        if (state.mode != Mode::Driver || state.handling == Handling::Walk || dt <= 0.f)
+            return;
+        auto approach = [](float &value, float target, float step)
+        {
+            if (value < target) value = std::min(target, value + step);
+            else value = std::max(target, value - step);
+        };
+        float forward = osg::clampBetween(movement.mPosition[1], -1.f, 1.f);
+        float side = osg::clampBetween(movement.mPosition[0], -1.f, 1.f);
+        float step = state.handlingAccel * dt;
+
+        if (state.handling == Handling::Car)
+        {
+            // throttle builds and coasts down; pushing against the motion brakes twice as hard
+            bool braking = forward * state.throttle < 0.f;
+            approach(state.throttle, forward, forward == 0.f ? step * 0.6f : braking ? step * 2.f : step);
+            approach(state.steer, side, dt * 5.f);
+            // steering needs motion, and reverses when backing up
+            float grip = std::min(1.f, std::abs(state.throttle) * 2.f) * (state.throttle < 0.f ? -1.f : 1.f);
+            movement.mRotation[2] += state.steer * grip * state.handlingTurn * dt;
+            movement.mPosition[0] = 0.f;
+            movement.mPosition[1] = state.throttle;
+
+            // the view drifts back behind the vehicle once it is moving and the mouse is left alone
+            state.lookIdle += dt;
+            if (state.lookIdle > 1.5f && std::abs(state.throttle) > 0.2f && state.lookYaw != 0.f)
+            {
+                state.lookYaw *= std::max(0.f, 1.f - dt * 1.8f);
+                if (std::abs(state.lookYaw) < 0.002f)
+                    state.lookYaw = 0.f;
+                if (MWRender::Camera *camera = getCamera())
+                    camera->setVehicleYawOffset(-state.lookYaw);
+            }
+        }
+        else
+        {
+            // hover: every direction glides up to speed and drifts to a stop
+            approach(state.throttle, forward, step);
+            approach(state.slide, side, step);
+            movement.mPosition[0] = state.slide;
+            movement.mPosition[1] = state.throttle;
+        }
+    }
+
     bool CustomClient::filterAttackHeld(bool held)
     {
         if (state.mode == Mode::None || state.autoRate <= 0.f)
@@ -1269,7 +1448,7 @@ namespace mwmp
         // Target: whatever is under the crosshair, up to 20000 units out
         osg::Vec3d focal, cameraPos;
         camera->getPosition(focal, cameraPos);
-        osg::Quat look = osg::Quat(camera->getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(camera->getYaw(), osg::Vec3d(0, 0, 1));
+        osg::Quat look = osg::Quat(camera->getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(camera->getVehicleLookYaw(), osg::Vec3d(0, 0, 1));
         osg::Vec3f forward = look * osg::Vec3f(0, 1, 0);
         osg::Vec3f from = cameraPos;
         osg::Vec3f to = from + forward * 20000.f;

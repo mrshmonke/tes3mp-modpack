@@ -144,6 +144,7 @@ namespace MWRender
         {
             mVehicleMode = false;
             mVehicleAvoidPitch = 0.f;
+            mVehicleYawOffset = 0.f;
             mVehicleRise = 0.f;
             mVehicleHasFocus = false;
             mShowCrosshairInThirdPersonMode = mVehicleCrosshairWas;
@@ -227,7 +228,7 @@ namespace MWRender
         osg::Vec3d offset(0,0,0);
         if (!isFirstPerson())
         {
-            osg::Quat orient =  osg::Quat(getVehicleLookPitch(), osg::Vec3d(1,0,0)) * osg::Quat(getYaw(), osg::Vec3d(0,0,1));
+            osg::Quat orient =  osg::Quat(getVehicleLookPitch(), osg::Vec3d(1,0,0)) * osg::Quat(getVehicleLookYaw(), osg::Vec3d(0,0,1));
             offset = orient * osg::Vec3d(0.f, -mCameraDistance, 0.f);
             // Custom client addition: the vehicle camera pivots on the vehicle's body, and the whole view is lifted along
             // the camera's own up axis, so the crosshair clears the vehicle's head at any pitch while the body stays in frame
@@ -259,7 +260,7 @@ namespace MWRender
         osg::Vec3d focal, position;
         getPosition(focal, position);
 
-        osg::Quat orient = osg::Quat(mRoll, osg::Vec3d(0, 1, 0)) * osg::Quat(getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(mYaw, osg::Vec3d(0, 0, 1));
+        osg::Quat orient = osg::Quat(mRoll, osg::Vec3d(0, 1, 0)) * osg::Quat(getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(getVehicleLookYaw(), osg::Vec3d(0, 0, 1));
         osg::Vec3d forward = orient * osg::Vec3d(0,1,0);
         osg::Vec3d up = orient * osg::Vec3d(0,0,1);
 

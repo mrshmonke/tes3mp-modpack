@@ -2124,6 +2124,10 @@ void CharacterController::update(float duration)
         CreatureStats &stats = cls.getCreatureStats(mPtr);
         Movement& movementSettings = cls.getMovementSettings(mPtr);
 
+        // Custom client: a vehicle with its own handling turns the keys into throttle, steering and glide
+        if (isPlayer)
+            mwmp::CustomClient::applyHandling(movementSettings, duration);
+
         //Force Jump Logic
 
         bool isMoving = (std::abs(movementSettings.mPosition[0]) > .5 || std::abs(movementSettings.mPosition[1]) > .5);

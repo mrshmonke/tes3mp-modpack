@@ -8,6 +8,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/sdlutil/sdlinputwrapper.hpp>
 
+#include "../mwmp/CustomClient.hpp"
 #include "../mwbase/environment.hpp"
 #include "../mwbase/inputmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
@@ -104,7 +105,9 @@ namespace MWInput
             if (!world->vanityRotateCamera(rot) && input->getControlSwitch("playerlooking"))
             {
                 MWWorld::Player& player = world->getPlayer();
-                player.yaw(x);
+                // Custom client: in a key-steered vehicle the mouse looks around it instead of turning it
+                if (!mwmp::CustomClient::steerLook(x))
+                    player.yaw(x);
                 player.pitch(y);
             }
             else if (!input->getControlSwitch("playerlooking"))
@@ -214,7 +217,8 @@ namespace MWInput
         if (!MWBase::Environment::get().getWorld()->vanityRotateCamera(rot) && controls)
         {
             MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
-            player.yaw(-rot[2]);
+            if (!mwmp::CustomClient::steerLook(-rot[2]))
+                player.yaw(-rot[2]);
             player.pitch(-rot[0]);
         }
         else if (!controls)
