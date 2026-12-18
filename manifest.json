@@ -1,5 +1,5 @@
 {
-  "version": "20261217-215717",
+  "version": "20261217-235455",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
@@ -40,10 +40,10 @@
       "order": 3,
       "files": [
         {
-          "name": "pack-72fed85024c3.zip",
-          "sha256": "27748bc54de1ad56832827e425f0e100d6767aed3d55d1d9a0a1dda2ee99bf63",
-          "size": 6124008,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-72fed85024c3/pack-72fed85024c3.zip"
+          "name": "pack-830b434405d0.zip",
+          "sha256": "a186f21b9a9b220b6c5fba41d8ce47735cb0e24ce491e46a012d3f5f35e80490",
+          "size": 7871617,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-830b434405d0/pack-830b434405d0.zip"
         }
       ]
     },
@@ -88,10 +88,10 @@
       "order": 7,
       "files": [
         {
-          "name": "pack-d02d1ac338aa.zip",
-          "sha256": "e42faf309b2ea2eab9478c2d4fc4b4e6db1b8da7fe8a245c66da79091de23c0a",
-          "size": 2658787,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-d02d1ac338aa/pack-d02d1ac338aa.zip"
+          "name": "pack-72eec54edd6f.zip",
+          "sha256": "1b5c8ef48783b28e3140c2af0ce86b1ef6c84afdfb8b2dcfc883a3692e441f67",
+          "size": 5686900,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-72eec54edd6f/pack-72eec54edd6f.zip"
         }
       ]
     },
@@ -160,10 +160,10 @@
       "order": 13,
       "files": [
         {
-          "name": "pack-8cbf2cb1af32.zip",
-          "sha256": "04de29946af231af825688df55c69169962a4bcb43d6d810410f9cd04ed8a857",
-          "size": 18491616,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-8cbf2cb1af32/pack-8cbf2cb1af32.zip"
+          "name": "pack-f4fba76a29b0.zip",
+          "sha256": "e013a7b273028410ebf0fda407abe0d897f9b2eda84322047d1f328aaadefc49",
+          "size": 22306791,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-f4fba76a29b0/pack-f4fba76a29b0.zip"
         }
       ]
     }
