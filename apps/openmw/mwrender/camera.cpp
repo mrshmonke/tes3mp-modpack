@@ -383,7 +383,7 @@ namespace MWRender
         {
             const auto* vehicleRayCasting = MWBase::Environment::get().getWorld()->getRayCasting();
             const float vehicleObstacleLimit = 30.0f;
-            mCameraDistance = mVehicleDistance * (1.f + 0.14f * mVehicleBoost);
+            mCameraDistance = mVehicleDistance * (1.f + 0.25f * mVehicleBoost);
             if (mCameraDistance < 1.f)
                 return;
             osg::Vec3d vehicleFocal, vehicleCam;

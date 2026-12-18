@@ -15,6 +15,7 @@
     Include additional headers for multiplayer purposes
 */
 #include <components/openmw-mp/TimedLog.hpp>
+#include "../mwmp/CustomClient.hpp"
 #include "../mwmp/Main.hpp"
 #include "../mwmp/Networking.hpp"
 #include "../mwmp/LocalPlayer.hpp"
@@ -1211,6 +1212,26 @@ namespace MWWorld
 
         // the origin of hitbox is an actor's front, not center
         distance += halfExtents.y();
+
+        // Custom client addition: a vehicle's melee reaches as far as the server says (mm reach), swung level from
+        // the given height, whatever the chase camera's pitch
+        if (ptr == getPlayerPtr())
+        {
+            float vehicleReach = 0.f, vehicleHeight = 0.f;
+            if (mwmp::CustomClient::getMeleeReach(vehicleReach, vehicleHeight))
+            {
+                osg::Quat level(posdata.rot[2], osg::Vec3f(0,0,-1));
+                osg::Vec3f feet = posdata.asVec3();
+                const float heights[] = { vehicleHeight > 0.f ? vehicleHeight : halfExtents.z(), halfExtents.z() };
+                for (float h : heights)
+                {
+                    std::pair<MWWorld::Ptr,osg::Vec3f> reached = mPhysics->getHitContact(ptr,
+                        feet + osg::Vec3f(0.f, 0.f, h), level, vehicleReach, targets);
+                    if (!reached.first.isEmpty())
+                        return reached;
+                }
+            }
+        }
 
         // special cased for better aiming with the camera
         // if we do not hit anything, will use the default approach as fallback

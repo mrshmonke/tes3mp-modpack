@@ -137,6 +137,8 @@ namespace
         float lookYaw = 0.f, lookIdle = 0.f;       // car: free look offset and time since the mouse moved
         std::string turretNode, turretGunner;      // mm turret
         osg::ref_ptr<TurretCallback> turret;
+        float meleeReach = 0.f;                    // mm reach
+        float meleeHeight = 0.f;
         float boostHeld = 0.f;                     // seconds since the speed code last saw the boost key down
         bool boostLogged = false;
         float boostBlend = 0.f;                    // 0..1 eased: camera drops back and the view widens
@@ -599,6 +601,8 @@ namespace
         state.turretGunner.clear();
         state.turret = nullptr;
         state.climb = 0.f;
+        state.meleeReach = 0.f;
+        state.meleeHeight = 0.f;
         state.vaultBlend = 0.f;
         state.surgeTime = 0.f;
         state.keys.clear();
@@ -964,6 +968,15 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "reach")
+        {
+            // mm reach <units> [height]: the driver's melee swings reach this far ahead of the vehicle, from this
+            // height above its feet (a sword the size of a house should hit what it visibly sweeps). 0 = stock reach
+            state.meleeReach = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 8000.f);
+            state.meleeHeight = osg::clampBetween(number(tokens, 3, 0.f), 0.f, 8000.f);
+            return true;
+        }
+
         if (verb == "climb")
         {
             // mm climb <height>: blocked by something up to this tall, the driven vehicle steps onto it (0 = off)
@@ -1140,7 +1153,7 @@ namespace mwmp
                 {
                     if (state.boostBlend > 0.f)
                         w->getRenderingManager()->overrideFieldOfView(
-                            Settings::Manager::getFloat("field of view", "Camera") + 9.f * state.boostBlend);
+                            Settings::Manager::getFloat("field of view", "Camera") + 14.f * state.boostBlend);
                     else
                         w->getRenderingManager()->resetFieldOfView();
                 }
@@ -1286,6 +1299,15 @@ namespace mwmp
     bool CustomClient::isInVehicle()
     {
         return state.mode != Mode::None;
+    }
+
+    bool CustomClient::getMeleeReach(float &reach, float &height)
+    {
+        if (state.mode != Mode::Driver || state.meleeReach <= 0.f)
+            return false;
+        reach = state.meleeReach;
+        height = state.meleeHeight;
+        return true;
     }
 
     float CustomClient::getSpeedMultiplier(bool boosting)

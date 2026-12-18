@@ -38,6 +38,7 @@
       mm handling car <accel> <turn deg/s>                  keys are throttle (with momentum) and steering, mouse looks around
       mm handling hover <accel> <lean deg>                  strafing with glide, leaning into moves; mm handling walk = default
       mm turret <node name> [gunner name]                   that node of the drawn vehicle turns to the gunner's facing
+      mm reach <units> [height]                             driver's melee reaches this far, swung from this height (0 = off)
       mm wade <depth>                                       driven vehicle walks the bottom in water up to this deep
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
@@ -102,6 +103,8 @@ namespace mwmp
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
         /// Multiplier on the driver's jump while an mm surge lasts (1 otherwise)
         static float getJumpMultiplier();
+        // a driver's melee reach and the height it swings from (mm reach); false = stock reach
+        static bool getMeleeReach(float &reach, float &height);
         /// Mouse yaw in a key-steered vehicle: true if it was taken as a look around instead of turning the player
         static bool steerLook(float yaw);
         /// Turns the player's movement keys into the driven vehicle's throttle, steering and glide (mm handling)
