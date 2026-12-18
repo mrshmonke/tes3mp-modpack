@@ -1692,7 +1692,9 @@ namespace MWClass
                 * (gmst.fMaxWalkSpeed->mValue.getFloat() - gmst.fMinWalkSpeed->mValue.getFloat());
         walkSpeed *= 1.0f - gmst.fEncumberedMoveEffect->mValue.getFloat()*normalizedEncumbrance;
         walkSpeed = std::max(0.0f, walkSpeed);
-        if(sneaking)
+        // Custom client: a vehicle's boost is on the sneak key, so its driver doesn't get the sneaking slowdown
+        // (it cut a 1.6x boost to about 1.2x, and to nothing while the sneak animation ran)
+        if(sneaking && !(ptr == MWMechanics::getPlayer() && mwmp::CustomClient::isDriving()))
             walkSpeed *= gmst.fSneakSpeedMultiplier->mValue.getFloat();
 
         return walkSpeed;
