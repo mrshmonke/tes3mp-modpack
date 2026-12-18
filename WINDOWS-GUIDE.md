@@ -22,7 +22,7 @@ About 10 minutes. You paste one line into Windows, answer three questions, and g
    - *Your screen*: type its number, or just press Enter for your main screen.
    - If Windows asks to install "Microsoft Visual C++", click **Yes**.
 4. **Wait for "ALL DONE!"** and press Enter to play.
-5. **From now on, play from the "Morrowind Multiplayer" icon** on your desktop (also in the Start menu), not from Steam. The first time, it downloads the server's mods (about 225 MB).
+5. **From now on, play from the "Morrowind Multiplayer" icon** on your desktop (also in the Start menu), not from Steam. The first time, it downloads the server's mods (about 315 MB).
 6. **In game**, make up a character name and a password, and remember the password. If Windows Firewall asks about tes3mp.exe, click **Allow**. Press **Y** to chat.
 
 ## If something goes wrong

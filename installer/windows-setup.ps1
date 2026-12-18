@@ -284,7 +284,7 @@ Say '   ALL DONE!' Green
 Say '=================================================' Yellow
 Say ''
 Say 'To play: double-click "Morrowind Multiplayer" on your desktop.'
-Say 'The first time it downloads the server mods (about 225 MB), then the game starts.'
+Say 'The first time it downloads the server mods (about 315 MB), then the game starts.'
 Say 'In game: make up a character name and a password (remember it!). You have 60 seconds.'
 Say 'If Windows Firewall asks about tes3mp.exe, click Allow. Press Y to chat.'
 Say ''
