@@ -1,5 +1,5 @@
 {
-  "version": "20261218-000945",
+  "version": "20261218-222345",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
@@ -173,14 +173,14 @@
     "port": 44277
   },
   "client": {
-    "build": 26,
+    "build": 40,
     "windows": {
-      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-26-windows/tes3mp-client-windows-26.zip",
-      "sha256": "6ad9a7dcdf5ad9ddcdffa223ff23e34423f7f493afcf0bc900b500aee84e9b1d"
+      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-40-windows/tes3mp-client-windows-40.zip",
+      "sha256": "7350501130f1d2fa85cf40a9dbdfec0aee69725d999d6243af9ef753a2eea116"
     },
     "linux": {
-      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-26-linux/tes3mp-client-linux-26.tar.gz",
-      "sha256": "491ac29cc13233ba35991f3b1342567a9143d94bbc877aded2740a9a5b0cc4c0"
+      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-40-linux/tes3mp-client-linux-40.tar.gz",
+      "sha256": "4a179aeee51c1c9a1ac91b2309ae017232386b478c871b533e287851f5855c77"
     }
   }
 }
