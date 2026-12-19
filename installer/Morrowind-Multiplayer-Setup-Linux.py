@@ -751,23 +751,7 @@ def setup():
         download(ICON_URL, icon, "icon")
     except Exception:
         icon = "applications-games"
-    desktop = ("[Desktop Entry]\nType=Application\nName=Morrowind Multiplayer\nComment=Join Big Dawg's Vvardenfell\n"
-               "Exec=python3 \"%s\" play\nIcon=%s\nTerminal=false\nCategories=Game;\n" % (launcher, icon))
-    apps = os.path.join(HOME, ".local", "share", "applications")
-    os.makedirs(apps, exist_ok=True)
-    entry = os.path.join(apps, "morrowind-multiplayer.desktop")
-    with open(entry, "w") as f:
-        f.write(desktop)
-    os.chmod(entry, 0o755)
-    try:
-        d = subprocess.run(["xdg-user-dir", "DESKTOP"], stdout=subprocess.PIPE, text=True).stdout.strip() or os.path.join(HOME, "Desktop")
-        if os.path.isdir(d):
-            dst = os.path.join(d, "morrowind-multiplayer.desktop")
-            shutil.copy2(entry, dst)
-            os.chmod(dst, 0o755)
-            subprocess.run(["gio", "set", dst, "metadata::trusted", "true"], stderr=subprocess.DEVNULL)
-    except OSError:
-        pass
+    add_menu_entries(launcher, icon)
 
     log("Setup finished.")
     msg = ("Morrowind Multiplayer is installed in " + GAME + ".\n\n"
@@ -986,6 +970,42 @@ def sync():
     log("Mods are up to date.")
 
 
+def add_menu_entries(launcher=None, icon=None):
+    """the apps-menu and desktop entries: "Morrowind Multiplayer" (normal game) and "Morrowind Multiplayer (Test Client)"
+    (the custom client, play --custom). Run by setup, and by play so an existing install gets the Test Client entry too."""
+    launcher = launcher or os.path.join(INSTALL, "morrowind-multiplayer.py")
+    if icon is None:
+        icon = os.path.join(INSTALL, "morrowind-multiplayer.png")
+        if not os.path.exists(icon):
+            icon = "applications-games"
+    apps = os.path.join(HOME, ".local", "share", "applications")
+    os.makedirs(apps, exist_ok=True)
+    try:
+        d = subprocess.run(["xdg-user-dir", "DESKTOP"], stdout=subprocess.PIPE, text=True).stdout.strip() or os.path.join(HOME, "Desktop")
+    except OSError:
+        d = os.path.join(HOME, "Desktop")
+    for fname, name, comment, args in (
+            ("morrowind-multiplayer.desktop", "Morrowind Multiplayer", "Join Big Dawg's Vvardenfell", "play"),
+            ("morrowind-multiplayer-test.desktop", "Morrowind Multiplayer (Test Client)", "Join Big Dawg's Vvardenfell with the custom client", "play --custom")):
+        desktop = ("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\n"
+                   "Exec=python3 \"%s\" %s\nIcon=%s\nTerminal=false\nCategories=Game;\n" % (name, comment, launcher, args, icon))
+        entry = os.path.join(apps, fname)
+        old = open(entry).read() if os.path.exists(entry) else None
+        if old != desktop:
+            with open(entry, "w") as f:
+                f.write(desktop)
+            os.chmod(entry, 0o755)
+        try:
+            if os.path.isdir(d):
+                dst = os.path.join(d, fname)
+                if not os.path.exists(dst) or open(dst).read() != desktop:
+                    shutil.copy2(entry, dst)
+                    os.chmod(dst, 0o755)
+                    subprocess.run(["gio", "set", dst, "metadata::trusted", "true"], stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+
 def self_update():
     """swap in a newer copy of this launcher if one is online, and start again (once)"""
     if os.environ.get("MM_UPDATED"):
@@ -1066,6 +1086,10 @@ def sync_custom_client():
 
 def play():
     self_update()
+    try:
+        add_menu_entries()
+    except Exception as e:  # noqa
+        log("Couldn't add the menu entries: " + str(e))
     if not os.path.exists(os.path.join(GAME, "tes3mp.x86_64")):
         error("TES3MP isn't installed yet. Run the setup first.")
         return 1
