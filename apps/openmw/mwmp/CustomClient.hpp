@@ -70,6 +70,11 @@
                                                             starts with the prefix): lit above that ground speed or in
                                                             the air
       mm boostfxfor off
+      mm hitboxfor <creature refId prefix> <hx> <hy> <hz>   other players whose creature refId starts with the prefix can
+                                                            be hit by this player's melee and projectiles anywhere in a
+                                                            box of these half extents standing on their feet (0 to 2*hz
+                                                            up), turned with them. Hits only; nothing collides with it
+      mm hitboxfor off
       mm shake <degrees> <seconds>                          shake the view, fading out over that time (a big blast)
       mm impact <ammo refId> [...]                          report where this player's own projectiles of these ids land:
                                                             the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the
@@ -147,6 +152,11 @@ namespace mwmp
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
         /// Multiplier on the driver's jump while an mm surge lasts (1 otherwise)
         static float getJumpMultiplier();
+        // mm hitboxfor: is this point inside another player's enlarged hit volume? (target = that player)
+        static bool findHitVolume(const osg::Vec3f &point, MWWorld::Ptr &target);
+        // the same along a swing from origin, towards direction, up to reach; point = where it enters
+        static bool findHitVolumeAlong(const osg::Vec3f &origin, const osg::Vec3f &direction, float reach,
+            MWWorld::Ptr &target, osg::Vec3f &point);
         // the local player's projectile stopped here (mm impact)
         static void onProjectileStop(const std::string &ammoId, const osg::Vec3f &position, const std::string &what);
         // mm jump: how high a driven vehicle leaps on the jump key (0 = the driver's own jump)

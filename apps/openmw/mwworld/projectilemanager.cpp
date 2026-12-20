@@ -571,10 +571,14 @@ namespace MWWorld
             const auto pos = projectile->getPosition();
             projectileState.mNode->setPosition(pos);
 
-            if (projectile->isActive())
+            // Custom client addition: the local player's projectile entering another player's enlarged hit volume
+            // (mm hitboxfor) counts as hitting that player
+            MWWorld::Ptr volumeTarget;
+            if (projectile->isActive() && !(projectileState.getCaster() == MWMechanics::getPlayer()
+                    && mwmp::CustomClient::findHitVolume(pos, volumeTarget)))
                 continue;
 
-            const auto target = projectile->getTarget();
+            const auto target = volumeTarget.isEmpty() ? projectile->getTarget() : volumeTarget;
             auto caster = projectileState.getCaster();
             assert(target != caster);
 

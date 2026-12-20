@@ -179,6 +179,7 @@ namespace
     };
     FlameSpec ownFlames;                                  // mm boostfx
     FlameSet ownFlameSet;
+    std::map<std::string, osg::Vec3f> hitVolumes;         // mm hitboxfor, half extents by lower-case refId prefix
     std::map<std::string, FlameSpec> remoteFlames;        // mm boostfxfor, by lower-case creature refId prefix
     std::map<std::string, FlameSet> remoteFlameSets;      // by lower-case player name
 
@@ -346,6 +347,8 @@ namespace
         std::string turretNode, turretGunner;      // mm turret
         osg::ref_ptr<TurretCallback> turret;
         bool hasSeat = false, hasEye = false;      // mm seat, mm eye (gunner)
+        bool eyeYawValid = false;                  // the seat view turns with the vehicle
+        float eyeDriverYaw = 0.f;
         osg::Vec3f seat, eye;
         float jumpHeight = 0.f;                    // mm jump
         std::string jumpGroup;
@@ -1282,6 +1285,7 @@ namespace mwmp
             {
                 state.eye = spot;
                 state.hasEye = true;
+                state.eyeYawValid = false;   // start looking the way the vehicle faces, then turn with it
                 if (MWRender::Camera *camera = getCamera())
                     camera->setVehicleRigid(true);
             }
@@ -1419,6 +1423,20 @@ namespace mwmp
             spec.speed = number(tokens, 3, 900.f);
             if (!spec.nodes.empty())
                 remoteFlames[Misc::StringUtils::lowerCase(tokens[2])] = spec;
+            return true;
+        }
+
+        if (verb == "hitboxfor")
+        {
+            if (tokens.size() < 6)
+            {
+                hitVolumes.clear();
+                return true;
+            }
+            hitVolumes[Misc::StringUtils::lowerCase(tokens[2])] = osg::Vec3f(
+                osg::clampBetween(number(tokens, 3, 0.f), 1.f, 5000.f),
+                osg::clampBetween(number(tokens, 4, 0.f), 1.f, 5000.f),
+                osg::clampBetween(number(tokens, 5, 0.f), 1.f, 5000.f));
             return true;
         }
 
@@ -1949,6 +1967,7 @@ namespace mwmp
         riders.clear();
         guns.clear();
         gunRecover = 0.f;
+        hitVolumes.clear();
         for (auto &entry : poses)
             releasePose(entry.second);
         poses.clear();
@@ -2008,6 +2027,22 @@ namespace mwmp
             osg::Vec3f spot = driverAt + turn * state.seat;
             if ((spot - player.getRefData().getPosition().asVec3()).length2() > 0.01f)
                 world->moveObject(player, spot.x(), spot.y(), spot.z());
+        }
+        if (state.hasEye && !player.isEmpty())
+        {
+            // The gunner's view starts along the vehicle's facing and is carried round when the vehicle turns
+            const ESM::Position &own = player.getRefData().getPosition();
+            if (!state.eyeYawValid)
+                world->rotateObject(player, own.rot[0], own.rot[1], driverYaw);
+            else if (driverYaw != state.eyeDriverYaw)
+            {
+                float turned = driverYaw - state.eyeDriverYaw;
+                if (turned > osg::PI) turned -= 2.f * osg::PI;
+                if (turned < -osg::PI) turned += 2.f * osg::PI;
+                world->rotateObject(player, own.rot[0], own.rot[1], own.rot[2] + turned);
+            }
+            state.eyeDriverYaw = driverYaw;
+            state.eyeYawValid = true;
         }
         if (state.hasEye)
             if (MWRender::Camera *camera = getCamera())
@@ -2087,6 +2122,50 @@ namespace mwmp
         report << "/mmhit " << ammoId << " " << static_cast<int>(position.x()) << " " << static_cast<int>(position.y())
                << " " << static_cast<int>(position.z()) << " " << (what.empty() ? "terrain" : what);
         chatQueue.push_back(report.str());
+    }
+
+    bool CustomClient::findHitVolume(const osg::Vec3f &point, MWWorld::Ptr &target)
+    {
+        if (hitVolumes.empty())
+            return false;
+        for (const auto &guid : mwmp::PlayerList::getPlayerGuids())
+        {
+            mwmp::DedicatedPlayer *other = mwmp::PlayerList::getPlayer(guid);
+            if (!other || other->creatureRefId.empty())
+                continue;
+            MWWorld::Ptr ptr = other->getPtr();
+            if (ptr.isEmpty() || !ptr.isInCell())
+                continue;
+            std::string refId = Misc::StringUtils::lowerCase(other->creatureRefId);
+            for (const auto &entry : hitVolumes)
+            {
+                if (refId.compare(0, entry.first.size(), entry.first) != 0)
+                    continue;
+                const ESM::Position &at = ptr.getRefData().getPosition();
+                osg::Vec3f local = osg::Quat(at.rot[2], osg::Vec3f(0, 0, 1)) * (point - at.asVec3());
+                if (std::abs(local.x()) <= entry.second.x() && std::abs(local.y()) <= entry.second.y()
+                    && local.z() >= 0.f && local.z() <= entry.second.z() * 2.f)
+                {
+                    target = ptr;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    bool CustomClient::findHitVolumeAlong(const osg::Vec3f &origin, const osg::Vec3f &direction, float reach,
+        MWWorld::Ptr &target, osg::Vec3f &point)
+    {
+        if (hitVolumes.empty())
+            return false;
+        for (float along = 0.f; along <= reach; along += 30.f)
+        {
+            point = origin + direction * along;
+            if (findHitVolume(point, target))
+                return true;
+        }
+        return false;
     }
 
     float CustomClient::getJumpHeight()

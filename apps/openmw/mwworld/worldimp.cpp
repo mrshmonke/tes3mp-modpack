@@ -1253,7 +1253,17 @@ namespace MWWorld
 
         std::pair<MWWorld::Ptr,osg::Vec3f> result = mPhysics->getHitContact(ptr, pos, rot, distance, targets);
         if(result.first.isEmpty())
+        {
+            // Custom client addition: another player's vehicle with an enlarged hit volume (mm hitboxfor)
+            if (ptr == getPlayerPtr())
+            {
+                MWWorld::Ptr volumeTarget;
+                osg::Vec3f volumePoint;
+                if (mwmp::CustomClient::findHitVolumeAlong(pos, rot * osg::Vec3f(0, 1, 0), distance, volumeTarget, volumePoint))
+                    return std::make_pair(volumeTarget, volumePoint);
+            }
             return std::make_pair(MWWorld::Ptr(), osg::Vec3f());
+        }
 
         return std::make_pair(result.first, result.second);
     }
