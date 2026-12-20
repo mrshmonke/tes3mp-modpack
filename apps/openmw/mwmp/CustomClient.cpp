@@ -31,6 +31,8 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwbase/soundmanager.hpp"
+#include <components/misc/rng.hpp>
 
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/creaturestats.hpp"
@@ -106,6 +108,154 @@ namespace
         osg::Matrix mRest, mLast;
         bool mWritten = false;
     };
+
+    float number(const std::vector<std::string> &tokens, size_t index, float fallback);
+
+    // mm boostfx: a node drawn at a set size (with a flicker) while lit, at its animated size otherwise
+    class FlameCallback : public osg::NodeCallback
+    {
+    public:
+        float mFull = 1.f;
+        float mBlend = 0.f;
+        void operator()(osg::Node *node, osg::NodeVisitor *nv) override
+        {
+            traverse(node, nv);
+            osg::MatrixTransform *bone = dynamic_cast<osg::MatrixTransform*>(node);
+            if (!bone)
+                return;
+            if (mWritten && bone->getMatrix() == mLast)
+                bone->setMatrix(mRest);
+            else
+                mRest = bone->getMatrix();
+            mWritten = false;
+            if (mBlend <= 0.f)
+                return;
+            osg::Vec3d stowed = mRest.getScale();
+            if (stowed.x() <= 0.0 || stowed.y() <= 0.0 || stowed.z() <= 0.0)
+                return;
+            float size = mFull * (0.85f + 0.3f * Misc::Rng::rollClosedProbability());
+            auto mix = [&](double from) { return (from + (size - from) * mBlend) / from; };
+            osg::Matrix lit = osg::Matrix::scale(mix(stowed.x()), mix(stowed.y()), mix(stowed.z())) * mRest;
+            bone->setMatrix(lit);
+            mLast = lit;
+            mWritten = true;
+        }
+    private:
+        osg::Matrix mRest, mLast;
+        bool mWritten = false;
+    };
+
+    class PrefixVisitor : public osg::NodeVisitor
+    {
+    public:
+        PrefixVisitor(const std::string &prefix) : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN), mPrefix(prefix) {}
+        void apply(osg::Group &group) override
+        {
+            if (group.getName().size() >= mPrefix.size()
+                && Misc::StringUtils::ciEqual(group.getName().substr(0, mPrefix.size()), mPrefix))
+                mFound.push_back(&group);
+            traverse(group);
+        }
+        std::vector<osg::Group*> mFound;
+    private:
+        std::string mPrefix;
+    };
+
+    struct FlameSpec
+    {
+        std::string sound;
+        std::vector<std::pair<std::string, float> > nodes;   // name prefix, full scale
+        float speed = 0.f;                                   // remote vehicles: lit above this ground speed
+    };
+    struct FlameSet
+    {
+        osg::Node *base = nullptr;
+        std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<FlameCallback> > > applied;
+        float blend = 0.f;
+        bool sounding = false;
+        bool hasLast = false;
+        osg::Vec3f last;
+        float speed = 0.f;
+    };
+    FlameSpec ownFlames;                                  // mm boostfx
+    FlameSet ownFlameSet;
+    std::map<std::string, FlameSpec> remoteFlames;        // mm boostfxfor, by lower-case creature refId prefix
+    std::map<std::string, FlameSet> remoteFlameSets;      // by lower-case player name
+
+    void releaseFlames(FlameSet &set)
+    {
+        for (auto &entry : set.applied)
+            entry.first->removeUpdateCallback(entry.second);
+        set.applied.clear();
+        set.base = nullptr;
+    }
+
+    // Keeps one vehicle's flames attached to its current model and eased toward lit or stowed
+    void driveFlames(FlameSet &set, const FlameSpec &spec, osg::Node *base, const MWWorld::Ptr &sounder, bool lit, float dt)
+    {
+        if (base != set.base)
+        {
+            releaseFlames(set);
+            set.base = base;
+            if (base)
+                for (const auto &wanted : spec.nodes)
+                {
+                    PrefixVisitor find(wanted.first);
+                    base->accept(find);
+                    for (osg::Group *node : find.mFound)
+                    {
+                        osg::ref_ptr<FlameCallback> callback = new FlameCallback;
+                        callback->mFull = wanted.second;
+                        node->addUpdateCallback(callback);
+                        set.applied.emplace_back(node, callback);
+                    }
+                }
+        }
+        float step = dt / 0.15f;
+        set.blend = lit ? std::min(1.f, set.blend + step) : std::max(0.f, set.blend - step);
+        for (auto &entry : set.applied)
+            entry.second->mBlend = set.blend;
+        bool wantSound = lit && !spec.sound.empty() && spec.sound != "-" && !sounder.isEmpty();
+        if (wantSound != set.sounding && !sounder.isEmpty())
+        {
+            try
+            {
+                MWBase::SoundManager *sounds = MWBase::Environment::get().getSoundManager();
+                if (wantSound)
+                    sounds->playSound3D(sounder, spec.sound, 1.f, 1.f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                else
+                    sounds->stopSound3D(sounder, spec.sound);
+            }
+            catch (std::exception&) {}
+            set.sounding = wantSound;
+        }
+    }
+
+    void stopFlames(FlameSet &set, const FlameSpec &spec, const MWWorld::Ptr &sounder)
+    {
+        if (set.sounding && !sounder.isEmpty())
+        {
+            try { MWBase::Environment::get().getSoundManager()->stopSound3D(sounder, spec.sound); }
+            catch (std::exception&) {}
+        }
+        set.sounding = false;
+        releaseFlames(set);
+        set.blend = 0.f;
+    }
+
+    FlameSpec parseFlames(const std::vector<std::string> &tokens, size_t from)
+    {
+        FlameSpec spec;
+        if (from < tokens.size())
+            spec.sound = tokens[from];
+        for (size_t i = from + 1; i + 1 < tokens.size(); i += 2)
+        {
+            std::string prefix = tokens[i];
+            std::replace(prefix.begin(), prefix.end(), '_', ' ');
+            spec.nodes.emplace_back(prefix, osg::clampBetween(number(tokens, i + 1, 1.f), 0.001f, 100.f));
+        }
+        return spec;
+    }
 
     // mm pose: an extra turn and shift on one bone, on top of whatever the animation wrote this frame
     class PoseCallback : public osg::NodeCallback
@@ -673,6 +823,8 @@ namespace
         state.turret = nullptr;
         state.climb = 0.f;
         state.climbNever.clear();
+        stopFlames(ownFlameSet, ownFlames, MWMechanics::getPlayer());
+        ownFlames = FlameSpec();
         state.hasSeat = state.hasEye = false;
         state.jumpHeight = 0.f;
         state.jumpGroup.clear();
@@ -1242,6 +1394,32 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "boostfx")
+        {
+            stopFlames(ownFlameSet, ownFlames, MWMechanics::getPlayer());
+            ownFlames = FlameSpec();
+            if (tokens.size() > 3 && state.mode == Mode::Driver)
+                ownFlames = parseFlames(tokens, 2);
+            return true;
+        }
+
+        if (verb == "boostfxfor")
+        {
+            if (tokens.size() < 3 || Misc::StringUtils::ciEqual(tokens[2], "off"))
+            {
+                for (auto &entry : remoteFlameSets)
+                    releaseFlames(entry.second);
+                remoteFlameSets.clear();
+                remoteFlames.clear();
+                return true;
+            }
+            FlameSpec spec = parseFlames(tokens, 4);
+            spec.speed = number(tokens, 3, 900.f);
+            if (!spec.nodes.empty())
+                remoteFlames[Misc::StringUtils::lowerCase(tokens[2])] = spec;
+            return true;
+        }
+
         if (verb == "shake")
         {
             shakeStrength = osg::DegreesToRadians(osg::clampBetween(number(tokens, 2, 2.f), 0.f, 15.f));
@@ -1467,6 +1645,51 @@ namespace mwmp
             ++entry;
         }
 
+        // mm boostfxfor: thruster flames on other players' vehicles
+        if (!remoteFlames.empty() && dt > 0.f)
+        {
+            MWWorld::World *flameWorld = getWorldImp();
+            std::set<std::string> seen;
+            for (const auto &guid : mwmp::PlayerList::getPlayerGuids())
+            {
+                mwmp::DedicatedPlayer *other = mwmp::PlayerList::getPlayer(guid);
+                if (!other || other->creatureRefId.empty())
+                    continue;
+                MWWorld::Ptr ptr = other->getPtr();
+                if (ptr.isEmpty() || !ptr.isInCell() || !ptr.getRefData().getBaseNode())
+                    continue;
+                std::string refId = Misc::StringUtils::lowerCase(other->creatureRefId);
+                const FlameSpec *spec = nullptr;
+                for (const auto &entry : remoteFlames)
+                    if (refId.compare(0, entry.first.size(), entry.first) == 0)
+                        spec = &entry.second;
+                if (!spec)
+                    continue;
+                std::string name = Misc::StringUtils::lowerCase(other->npc.mName);
+                seen.insert(name);
+                FlameSet &set = remoteFlameSets[name];
+                osg::Vec3f at = ptr.getRefData().getPosition().asVec3();
+                if (set.hasLast)
+                {
+                    osg::Vec3f moved = at - set.last;
+                    moved.z() = 0.f;
+                    set.speed += (moved.length() / dt - set.speed) * std::min(1.f, dt * 6.f);
+                }
+                set.last = at;
+                set.hasLast = true;
+                bool lit = set.speed > spec->speed || (flameWorld && !flameWorld->isOnGround(ptr));
+                driveFlames(set, *spec, ptr.getRefData().getBaseNode(), ptr, lit, dt);
+            }
+            for (auto entry = remoteFlameSets.begin(); entry != remoteFlameSets.end();)
+                if (!seen.count(entry->first))
+                {
+                    releaseFlames(entry->second);
+                    entry = remoteFlameSets.erase(entry);
+                }
+                else
+                    ++entry;
+        }
+
         // mm shake: a few mixed frequencies, fading out
         if (shakeLeft > 0.f)
         {
@@ -1598,6 +1821,14 @@ namespace mwmp
                 createVisual();
             updateVisual(dt);
             reportBlocked(dt);
+            if (!ownFlames.nodes.empty())
+            {
+                MWWorld::Ptr driver = MWMechanics::getPlayer();
+                MWWorld::World *flameWorld = getWorldImp();
+                bool lit = (state.boostHeld < 0.15f && state.smoothedSpeed > 60.f) || state.surgeTime > 0.f
+                    || (flameWorld && !driver.isEmpty() && !flameWorld->isOnGround(driver));
+                driveFlames(ownFlameSet, ownFlames, state.node, driver, lit, dt);
+            }
         }
         else if (state.mode == Mode::Gunner && camera)
         {
@@ -1706,6 +1937,10 @@ namespace mwmp
         for (auto &entry : poses)
             releasePose(entry.second);
         poses.clear();
+        for (auto &entry : remoteFlameSets)
+            releaseFlames(entry.second);
+        remoteFlameSets.clear();
+        remoteFlames.clear();
         impactAmmo.clear();
         shakeLeft = 0.f;
         if (MWRender::Camera *shaken = getCamera())

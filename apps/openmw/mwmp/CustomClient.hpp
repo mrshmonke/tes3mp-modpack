@@ -60,6 +60,16 @@
                                                             This player's own pose ends when they move, and the client
                                                             then sends the chat command "/mmstand"
       mm pose off [player name]                             end it (no name = every pose)
+      mm boostfx <sound id or -> <Node_Prefix> <scale> [...] thruster flames on the driven vehicle: nodes whose names start
+                                                            with the prefix (underscores for spaces) are drawn at <scale>
+                                                            with a flicker while boosting, surging or in the air, and at
+                                                            their own (stowed) size otherwise; the sound loops while lit
+      mm boostfx off
+      mm boostfxfor <creature refId prefix> <speed> <sound id or -> <Node_Prefix> <scale> [...]
+                                                            the same on other players' vehicles (their creature refId
+                                                            starts with the prefix): lit above that ground speed or in
+                                                            the air
+      mm boostfxfor off
       mm shake <degrees> <seconds>                          shake the view, fading out over that time (a big blast)
       mm impact <ammo refId> [...]                          report where this player's own projectiles of these ids land:
                                                             the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the
