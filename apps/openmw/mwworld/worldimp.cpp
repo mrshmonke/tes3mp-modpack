@@ -1816,6 +1816,9 @@ namespace MWWorld
             const auto position = physactor->getSimulationPosition();
             moveObject(*player, position.x(), position.y(), position.z(), false, false);
         }
+
+        // Custom client addition: riders are put in their seats after everything else has moved this frame
+        mwmp::CustomClient::afterPhysics();
     }
 
     void World::updateNavigator()

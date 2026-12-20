@@ -15,6 +15,9 @@ namespace MWPhysics
     float currentMaxSlopeCos();
     // Custom client addition: how deep the local player's vehicle wades. Water is treated as this much lower for the
     // player, so the driver walks on the bottom instead of swimming until the water is deeper than that.
+    // Custom client addition: the local player is held in a seat on someone else's vehicle; physics leaves them alone
+    void setPlayerPinned(bool pinned);
+    bool getPlayerPinned();
     void setPlayerWade(float depth);
     float getPlayerWade();
     static constexpr float sStepSizeDown = 62.0f;

@@ -39,6 +39,14 @@
       mm handling car <accel> <turn deg/s>                  keys are throttle (with momentum) and steering, mouse looks around
       mm handling hover <accel> <lean deg>                  strafing with glide, leaning into moves; mm handling walk = default
       mm turret <node name> [gunner name]                   that node of the drawn vehicle turns to the gunner's facing
+      mm seat <x> <y> <z>                                   (after mm gunner) hold this player at this spot on the driver's
+                                                            vehicle, x right, y forward, z up from the driver's feet
+      mm eye <x> <y> <z>                                    (after mm gunner <0> ...) first-person view from this spot on
+                                                            the vehicle; mouse looks around, shots go to the crosshair
+      mm rider <x> <y> <z> <rider>|<driver>                 draw another player held at this spot on the driver's vehicle
+      mm rider off [rider]                                  stop that (no name = all)
+      mm jump <height> [group]                              the jump key leaps the driven vehicle this high (0 = off),
+                                                            playing this animation group on takeoff
       mm reach <units> [height]                             driver's melee reaches this far, swung from this height (0 = off)
       mm wade <depth>                                       driven vehicle walks the bottom in water up to this deep
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
@@ -83,6 +91,9 @@ namespace mwmp
         static bool handleConsoleCommand(const std::string &command);
 
         static void update(float dt);
+        // after physics each frame: riders (the local gunner, and other players' gunners as drawn here) are put in
+        // their seats on the vehicle they ride
+        static void afterPhysics();
 
         // Custom screens: a server message box whose label starts with
         //   @mm:image=<texture path>;title=<title text>
@@ -104,6 +115,9 @@ namespace mwmp
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
         /// Multiplier on the driver's jump while an mm surge lasts (1 otherwise)
         static float getJumpMultiplier();
+        // mm jump: how high a driven vehicle leaps on the jump key (0 = the driver's own jump)
+        static float getJumpHeight();
+        static void onJump();
         // a driver's melee reach and the height it swings from (mm reach); false = stock reach
         static bool getMeleeReach(float &reach, float &height);
         /// Mouse yaw in a key-steered vehicle: true if it was taken as a look around instead of turning the player

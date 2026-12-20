@@ -348,7 +348,7 @@ namespace MWRender
         {
             mVehicleLastDuration = duration;
             osg::Vec3d target = getVehicleTarget();
-            if (!mVehicleSmoothedValid || (target - mVehicleSmoothed).length() > 3000.0)
+            if (mVehicleRigid || !mVehicleSmoothedValid || (target - mVehicleSmoothed).length() > 3000.0)
                 mVehicleSmoothed = target;
             else
             {
@@ -637,6 +637,8 @@ namespace MWRender
         if (mVehicleMode)
         {
             // One wheel notch is 8% of the current distance, so zoom feels the same on a small cart and a giant mech
+            if (mVehicleDistance < 1.f)
+                return;   // a seat view has no zoom
             float factor = delta > 0.f ? 1.08f : 1.f / 1.08f;
             mVehicleDistance = osg::clampBetween(mVehicleDistance * factor, 300.f, mVehicleMaxDistance);
             return;

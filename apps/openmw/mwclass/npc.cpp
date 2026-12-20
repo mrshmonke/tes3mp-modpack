@@ -1252,9 +1252,15 @@ namespace MWClass
         x -= -Constants::GravityConst * Constants::UnitsPerMeter;
         x /= 3.0f;
 
-        // Custom client: a vehicle's timed surge (mm surge) lifts its driver's jump
+        // Custom client: a vehicle's timed surge (mm surge) lifts its driver's jump, and a vehicle with its own jump
+        // (mm jump) leaps to that height whatever the driver's skills
         if (ptr == MWMechanics::getPlayer())
+        {
+            const float vehicleJump = mwmp::CustomClient::getJumpHeight();
+            if (vehicleJump > 0.f)
+                x = std::sqrt(2.f * Constants::GravityConst * Constants::UnitsPerMeter * vehicleJump);
             x *= mwmp::CustomClient::getJumpMultiplier();
+        }
 
         return x;
     }

@@ -138,6 +138,10 @@ namespace
         float lookYaw = 0.f, lookIdle = 0.f;       // car: free look offset and time since the mouse moved
         std::string turretNode, turretGunner;      // mm turret
         osg::ref_ptr<TurretCallback> turret;
+        bool hasSeat = false, hasEye = false;      // mm seat, mm eye (gunner)
+        osg::Vec3f seat, eye;
+        float jumpHeight = 0.f;                    // mm jump
+        std::string jumpGroup;
         float meleeReach = 0.f;                    // mm reach
         float meleeHeight = 0.f;
         float boostHeld = 0.f;                     // seconds since the speed code last saw the boost key down
@@ -609,6 +613,12 @@ namespace
         state.turret = nullptr;
         state.climb = 0.f;
         state.climbNever.clear();
+        state.hasSeat = state.hasEye = false;
+        state.jumpHeight = 0.f;
+        state.jumpGroup.clear();
+        MWPhysics::setPlayerPinned(false);
+        if (MWRender::Camera *seatCamera = getCamera())
+            seatCamera->setVehicleRigid(false);
         state.meleeReach = 0.f;
         state.meleeHeight = 0.f;
         state.vaultBlend = 0.f;
@@ -716,6 +726,40 @@ namespace
         if (MWRender::Camera *camera = getCamera())
             camera->setScriptedView(false);
     }
+
+    // Where a named player is drawn right now (the local player included)
+    bool findDrawn(const std::string &name, osg::Vec3f &position, float &yaw, MWWorld::Ptr *out = nullptr)
+    {
+        mwmp::LocalPlayer *local = mwmp::Main::get().getLocalPlayer();
+        MWWorld::Ptr ptr;
+        if (local && Misc::StringUtils::ciEqual(local->npc.mName, name))
+            ptr = MWMechanics::getPlayer();
+        else
+            for (const auto &guid : mwmp::PlayerList::getPlayerGuids())
+            {
+                mwmp::DedicatedPlayer *other = mwmp::PlayerList::getPlayer(guid);
+                if (other && Misc::StringUtils::ciEqual(other->npc.mName, name))
+                {
+                    ptr = other->getPtr();
+                    break;
+                }
+            }
+        if (ptr.isEmpty() || !ptr.isInCell())
+            return false;
+        const ESM::Position &at = ptr.getRefData().getPosition();
+        position = at.asVec3();
+        yaw = at.rot[2];
+        if (out)
+            *out = ptr;
+        return true;
+    }
+
+    struct Rider
+    {
+        std::string driver;
+        osg::Vec3f seat;
+    };
+    std::map<std::string, Rider> riders;   // other players' seats, by lower-case rider name
 
     bool findDriver(const std::string &name, osg::Vec3f &position, float &yaw)
     {
@@ -976,6 +1020,57 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "seat" || verb == "eye")
+        {
+            // Only a gunner has a seat: mm gunner <distance> <height> <driver> comes first
+            if (state.mode != Mode::Gunner)
+                return true;
+            osg::Vec3f spot(number(tokens, 2, 0.f), number(tokens, 3, 0.f), number(tokens, 4, 0.f));
+            if (verb == "seat")
+            {
+                state.seat = spot;
+                state.hasSeat = true;
+                MWPhysics::setPlayerPinned(true);
+            }
+            else
+            {
+                state.eye = spot;
+                state.hasEye = true;
+                if (MWRender::Camera *camera = getCamera())
+                    camera->setVehicleRigid(true);
+            }
+            return true;
+        }
+
+        if (verb == "rider")
+        {
+            if (tokens.size() > 2 && Misc::StringUtils::ciEqual(tokens[2], "off"))
+            {
+                std::string who = Misc::StringUtils::lowerCase(joinFrom(tokens, 3));
+                if (who.empty())
+                    riders.clear();
+                else
+                    riders.erase(who);
+                return true;
+            }
+            std::string names = joinFrom(tokens, 5);
+            size_t bar = names.find('|');
+            if (bar == std::string::npos || bar == 0 || bar + 1 >= names.size())
+                return true;
+            Rider rider;
+            rider.driver = names.substr(bar + 1);
+            rider.seat = osg::Vec3f(number(tokens, 2, 0.f), number(tokens, 3, 0.f), number(tokens, 4, 0.f));
+            riders[Misc::StringUtils::lowerCase(names.substr(0, bar))] = rider;
+            return true;
+        }
+
+        if (verb == "jump")
+        {
+            state.jumpHeight = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 6000.f);
+            state.jumpGroup = tokens.size() > 3 ? tokens[3] : std::string();
+            return true;
+        }
+
         if (verb == "reach")
         {
             // mm reach <units> [height]: the driver's melee swings reach this far ahead of the vehicle, from this
@@ -1207,7 +1302,9 @@ namespace mwmp
         {
             osg::Vec3f driverPos;
             float yaw = 0.f;
-            if (findDriver(state.driverName, driverPos, yaw))
+            if (state.hasEye)
+                ;   // the seat view is placed after physics, exactly on the vehicle
+            else if (findDriver(state.driverName, driverPos, yaw))
                 camera->setVehicleFocus(true, driverPos);
             else
                 camera->setVehicleFocus(false);
@@ -1301,6 +1398,7 @@ namespace mwmp
         leaveVehicle();
         echoQueue.clear();
         remoteShotScales.clear();
+        riders.clear();
     }
 
     bool CustomClient::isDriving()
@@ -1311,6 +1409,51 @@ namespace mwmp
     bool CustomClient::isInVehicle()
     {
         return state.mode != Mode::None;
+    }
+
+    void CustomClient::afterPhysics()
+    {
+        MWWorld::World *world = getWorldImp();
+        if (!world)
+            return;
+
+        // Other players riding someone's vehicle: drawn exactly on their seat (their own position packets lag the
+        // vehicle, which made them swim around its shoulders)
+        for (const auto &entry : riders)
+        {
+            osg::Vec3f riderAt, driverAt;
+            float riderYaw = 0.f, driverYaw = 0.f;
+            MWWorld::Ptr riderPtr;
+            mwmp::LocalPlayer *local = mwmp::Main::get().getLocalPlayer();
+            if (local && Misc::StringUtils::ciEqual(local->npc.mName, entry.first))
+                continue;   // the local player's own seat is mm seat
+            if (!findDrawn(entry.first, riderAt, riderYaw, &riderPtr) || !findDrawn(entry.second.driver, driverAt, driverYaw))
+                continue;
+            osg::Vec3f spot = driverAt + osg::Quat(driverYaw, osg::Vec3f(0, 0, -1)) * entry.second.seat;
+            if ((spot - riderAt).length2() > 0.01f)
+                world->moveObject(riderPtr, spot.x(), spot.y(), spot.z());
+        }
+
+        if (state.mode != Mode::Gunner || (!state.hasSeat && !state.hasEye))
+            return;
+        osg::Vec3f driverAt;
+        float driverYaw = 0.f;
+        if (!findDrawn(state.driverName, driverAt, driverYaw))
+            return;
+        osg::Quat turn(driverYaw, osg::Vec3f(0, 0, -1));
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (state.hasSeat && !player.isEmpty())
+        {
+            osg::Vec3f spot = driverAt + turn * state.seat;
+            if ((spot - player.getRefData().getPosition().asVec3()).length2() > 0.01f)
+                world->moveObject(player, spot.x(), spot.y(), spot.z());
+        }
+        if (state.hasEye)
+            if (MWRender::Camera *camera = getCamera())
+            {
+                osg::Vec3f eye = driverAt + turn * state.eye;
+                camera->setVehicleFocus(true, osg::Vec3d(eye.x(), eye.y(), eye.z() - state.height));
+            }
     }
 
     bool CustomClient::getMeleeReach(float &reach, float &height)
@@ -1352,6 +1495,22 @@ namespace mwmp
         scale = state.shotScale;
         speed = state.shotSpeed;
         return true;
+    }
+
+    float CustomClient::getJumpHeight()
+    {
+        return state.mode == Mode::Driver ? state.jumpHeight : 0.f;
+    }
+
+    void CustomClient::onJump()
+    {
+        if (state.mode != Mode::Driver || state.jumpGroup.empty() || !state.animation
+            || !state.animation->hasAnimation(state.jumpGroup))
+            return;
+        if (state.oneShotGroup == state.jumpGroup)
+            state.animation->disable(state.jumpGroup);
+        playGroup(state.jumpGroup, false, 1.f);
+        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: vehicle jump (%.0f)", state.jumpHeight);
     }
 
     float CustomClient::getJumpMultiplier()
@@ -1501,7 +1660,7 @@ namespace mwmp
         float yaw = player.getRefData().getPosition().rot[2];
         if (state.mode == Mode::Gunner)
         {
-            if (!findDriver(state.driverName, base, yaw))
+            if (!findDrawn(state.driverName, base, yaw) && !findDriver(state.driverName, base, yaw))
                 base = player.getRefData().getPosition().asVec3();
         }
         else

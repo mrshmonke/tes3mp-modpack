@@ -112,6 +112,7 @@ namespace MWRender
         osg::Vec3d mVehicleFocus;
         osg::Vec3d mVehicleSmoothed;
         bool mVehicleSmoothedValid = false;
+        bool mVehicleRigid = false;        // the focus is followed exactly (a seat on a moving vehicle)
         osg::Vec3d getVehicleTarget() const;
 
         // Custom client addition: a scripted cutscene view overrides everything else
@@ -133,6 +134,7 @@ namespace MWRender
         void setVehicleYawOffset(float offset) { mVehicleYawOffset = offset; }
         /// 0..1: how hard the vehicle is boosting; the chase camera drops back a little
         void setVehicleBoost(float blend) { mVehicleBoost = blend; }
+        void setVehicleRigid(bool rigid) { mVehicleRigid = rigid; }
         void setVehicleRise(float rise);
         void setVehicleFocus(bool hasFocus, const osg::Vec3d& focus = osg::Vec3d());
         bool isVehicleMode() const { return mVehicleMode; }

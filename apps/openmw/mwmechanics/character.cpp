@@ -2349,7 +2349,8 @@ void CharacterController::update(float duration)
         }
 
         float z = cls.getJump(mPtr);
-        if(sneak || inwater || flying || incapacitated || !solid || z <= 0)
+        // Custom client: a vehicle can jump while boosting (boost is the sneak key)
+        if((sneak && !(isPlayer && mwmp::CustomClient::isDriving())) || inwater || flying || incapacitated || !solid || z <= 0)
             vec.z() = 0.0f;
 
         bool inJump = true;
@@ -2371,6 +2372,8 @@ void CharacterController::update(float duration)
         }
         else if(vec.z() > 0.0f && mJumpState != JumpState_InAir)
         {
+            if (isPlayer)
+                mwmp::CustomClient::onJump();
             // Started a jump.
             if (z > 0)
             {

@@ -123,6 +123,9 @@ namespace MWPhysics
         const ESM::Position& refpos = actor.mRefpos;
         // Custom client addition: a vehicle's driver walks steeper slopes
         useSlopeLimitFor(physicActor->getPtr().getCellRef().getRefId() == "player");
+        // Custom client addition: a rider held in a seat doesn't move or fall by itself
+        if (getPlayerPinned() && physicActor->getPtr().getCellRef().getRefId() == "player")
+            return;
         // Early-out for totally static creatures
         // (Not sure if gravity should still apply?)
         {
