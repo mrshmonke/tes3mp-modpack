@@ -52,6 +52,14 @@
                                                             the view up by <recoil>, bolts fly at <shot speed>, drawn at
                                                             <scale>. Several guns can be set
       mm gun off [refId]                                    forget one gun, or all
+      mm pose <spec> [player name]                          hold a pose on a player's body (no name = this player), on top
+                                                            of the playing animation. spec = bones separated by ";", each
+                                                            Bone_Name:rx:ry:rz[:tx:ty:tz] (underscores for spaces, degrees
+                                                            in the bone's own frame, then a shift in its parent's frame),
+                                                            e.g. Bip01:0:0:0:0:0:-28;Bip01_L_Thigh:0:0:-80
+                                                            This player's own pose ends when they move, and the client
+                                                            then sends the chat command "/mmstand"
+      mm pose off [player name]                             end it (no name = every pose)
       mm shake <degrees> <seconds>                          shake the view, fading out over that time (a big blast)
       mm impact <ammo refId> [...]                          report where this player's own projectiles of these ids land:
                                                             the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the

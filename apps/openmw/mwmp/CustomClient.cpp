@@ -107,6 +107,62 @@ namespace
         bool mWritten = false;
     };
 
+    // mm pose: an extra turn and shift on one bone, on top of whatever the animation wrote this frame
+    class PoseCallback : public osg::NodeCallback
+    {
+    public:
+        osg::Quat mTurn;
+        osg::Vec3f mShift;
+        float mWeight = 0.f;
+        void operator()(osg::Node *node, osg::NodeVisitor *nv) override
+        {
+            traverse(node, nv);
+            if (osg::MatrixTransform *bone = dynamic_cast<osg::MatrixTransform*>(node))
+            {
+                if (mWritten && bone->getMatrix() == mLast)
+                    bone->setMatrix(mRest);
+                else
+                    mRest = bone->getMatrix();
+                osg::Quat turn;
+                turn.slerp(mWeight, osg::Quat(), mTurn);
+                osg::Matrix posed = osg::Matrix::rotate(turn) * mRest;
+                posed.setTrans(posed.getTrans() + mShift * mWeight);
+                bone->setMatrix(posed);
+                mLast = posed;
+                mWritten = true;
+            }
+        }
+    private:
+        osg::Matrix mRest, mLast;
+        bool mWritten = false;
+    };
+
+    struct PoseBone
+    {
+        std::string name;
+        osg::Quat turn;
+        osg::Vec3f shift;
+    };
+    struct Pose
+    {
+        std::vector<PoseBone> bones;
+        std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<PoseCallback> > > applied;
+        osg::Node *base = nullptr;
+        float weight = 0.f;
+        bool local = false;
+        bool hasStart = false;
+        osg::Vec3f start;
+    };
+    std::map<std::string, Pose> poses;   // by lower-case player name ("" = the local player)
+
+    void releasePose(Pose &pose)
+    {
+        for (auto &entry : pose.applied)
+            entry.first->removeUpdateCallback(entry.second);
+        pose.applied.clear();
+        pose.base = nullptr;
+    }
+
     struct State
     {
         Mode mode = Mode::None;
@@ -1122,6 +1178,70 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "pose")
+        {
+            if (tokens.size() < 3)
+                return true;
+            if (Misc::StringUtils::ciEqual(tokens[2], "off"))
+            {
+                std::string who = Misc::StringUtils::lowerCase(joinFrom(tokens, 3));
+                if (tokens.size() == 3)
+                {
+                    for (auto &entry : poses)
+                        releasePose(entry.second);
+                    poses.clear();
+                }
+                else
+                {
+                    LocalPlayer *self = Main::get().getLocalPlayer();
+                    if (self && Misc::StringUtils::ciEqual(self->npc.mName, who))
+                        who.clear();
+                    auto found = poses.find(who);
+                    if (found != poses.end())
+                    {
+                        releasePose(found->second);
+                        poses.erase(found);
+                    }
+                }
+                return true;
+            }
+            Pose pose;
+            std::istringstream spec(tokens[2]);
+            std::string part;
+            while (std::getline(spec, part, ';'))
+            {
+                std::vector<std::string> fields;
+                std::istringstream fieldStream(part);
+                std::string field;
+                while (std::getline(fieldStream, field, ':'))
+                    fields.push_back(field);
+                if (fields.size() < 4)
+                    continue;
+                PoseBone bone;
+                bone.name = fields[0];
+                std::replace(bone.name.begin(), bone.name.end(), '_', ' ');
+                bone.turn = osg::Quat(osg::DegreesToRadians(number(fields, 1, 0.f)), osg::Vec3f(1, 0, 0),
+                                      osg::DegreesToRadians(number(fields, 2, 0.f)), osg::Vec3f(0, 1, 0),
+                                      osg::DegreesToRadians(number(fields, 3, 0.f)), osg::Vec3f(0, 0, 1));
+                bone.shift = osg::Vec3f(number(fields, 4, 0.f), number(fields, 5, 0.f), number(fields, 6, 0.f));
+                pose.bones.push_back(bone);
+            }
+            if (pose.bones.empty())
+                return true;
+            std::string who = Misc::StringUtils::lowerCase(joinFrom(tokens, 3));
+            LocalPlayer *self = Main::get().getLocalPlayer();
+            if (who.empty() || (self && Misc::StringUtils::ciEqual(self->npc.mName, who)))
+            {
+                who.clear();
+                pose.local = true;
+            }
+            auto old = poses.find(who);
+            if (old != poses.end())
+                releasePose(old->second);
+            poses[who] = pose;
+            return true;
+        }
+
         if (verb == "shake")
         {
             shakeStrength = osg::DegreesToRadians(osg::clampBetween(number(tokens, 2, 2.f), 0.f, 15.f));
@@ -1290,6 +1410,63 @@ namespace mwmp
 
     void CustomClient::update(float dt)
     {
+        // mm pose: keep each posed player's bones turned; the local player's pose ends when they move
+        for (auto entry = poses.begin(); entry != poses.end();)
+        {
+            Pose &pose = entry->second;
+            MWWorld::Ptr posed;
+            osg::Vec3f at;
+            float yaw = 0.f;
+            bool found = false;
+            if (pose.local)
+            {
+                posed = MWMechanics::getPlayer();
+                found = !posed.isEmpty();
+                if (found)
+                    at = posed.getRefData().getPosition().asVec3();
+            }
+            else
+                found = findDrawn(entry->first, at, yaw, &posed);
+            if (pose.local && found)
+            {
+                if (!pose.hasStart)
+                {
+                    pose.start = at;
+                    pose.hasStart = true;
+                }
+                else if ((at - pose.start).length2() > 12.f * 12.f)
+                {
+                    releasePose(pose);
+                    entry = poses.erase(entry);
+                    chatQueue.push_back("/mmstand");
+                    continue;
+                }
+            }
+            osg::Node *base = found ? posed.getRefData().getBaseNode() : nullptr;
+            if (base != pose.base || (base && pose.applied.empty()))
+            {
+                releasePose(pose);
+                pose.base = base;
+                if (base)
+                    for (const PoseBone &bone : pose.bones)
+                    {
+                        SceneUtil::FindByNameVisitor find(bone.name);
+                        base->accept(find);
+                        if (!find.mFoundNode)
+                            continue;
+                        osg::ref_ptr<PoseCallback> callback = new PoseCallback;
+                        callback->mTurn = bone.turn;
+                        callback->mShift = bone.shift;
+                        find.mFoundNode->addUpdateCallback(callback);
+                        pose.applied.emplace_back(find.mFoundNode, callback);
+                    }
+            }
+            pose.weight = std::min(1.f, pose.weight + dt * 3.5f);
+            for (auto &applied : pose.applied)
+                applied.second->mWeight = pose.weight;
+            ++entry;
+        }
+
         // mm shake: a few mixed frequencies, fading out
         if (shakeLeft > 0.f)
         {
@@ -1526,6 +1703,9 @@ namespace mwmp
         riders.clear();
         guns.clear();
         gunRecover = 0.f;
+        for (auto &entry : poses)
+            releasePose(entry.second);
+        poses.clear();
         impactAmmo.clear();
         shakeLeft = 0.f;
         if (MWRender::Camera *shaken = getCamera())
