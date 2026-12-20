@@ -112,6 +112,7 @@ namespace MWRender
         osg::Vec3d mVehicleFocus;
         osg::Vec3d mVehicleSmoothed;
         bool mVehicleSmoothedValid = false;
+        osg::Vec3f mShake;                 // custom client: extra pitch, yaw, roll (radians) for a camera shake
         bool mVehicleRigid = false;        // the focus is followed exactly (a seat on a moving vehicle)
         osg::Vec3d getVehicleTarget() const;
 
@@ -135,6 +136,7 @@ namespace MWRender
         /// 0..1: how hard the vehicle is boosting; the chase camera drops back a little
         void setVehicleBoost(float blend) { mVehicleBoost = blend; }
         void setVehicleRigid(bool rigid) { mVehicleRigid = rigid; }
+        void setShake(const osg::Vec3f& shake) { mShake = shake; }
         void setVehicleRise(float rise);
         void setVehicleFocus(bool hasFocus, const osg::Vec3d& focus = osg::Vec3d());
         bool isVehicleMode() const { return mVehicleMode; }

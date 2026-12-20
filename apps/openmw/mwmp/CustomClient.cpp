@@ -48,6 +48,7 @@
 #include "../mwrender/renderingmanager.hpp"
 
 #include "../mwworld/class.hpp"
+#include "../mwworld/inventorystore.hpp"
 #include "../mwworld/worldimp.hpp"
 
 #include "DedicatedPlayer.hpp"
@@ -174,6 +175,9 @@ namespace
 
     State state;
     std::deque<std::string> echoQueue;
+    // Things the client tells the server by itself go out as chat commands ("/mmhit ..."): the server kicks a player
+    // for a console line it did not send first, so the echo channel can't carry them
+    std::deque<std::string> chatQueue;
 
     // ---- Cutscenes: scripted camera paths, letterbox bars, subtitles ----
     struct CameraKey { osg::Vec3d position; osg::Vec3d target; };
@@ -754,6 +758,31 @@ namespace
         return true;
     }
 
+    // mm gun: weapons that fire on every click when carried on foot
+    struct Gun
+    {
+        float rate = 1.f, recoil = 0.f, speed = 0.f, scale = 0.f;
+    };
+    std::map<std::string, Gun> guns;   // by lower-case weapon refId
+    std::set<std::string> impactAmmo;  // mm impact: lower-case ammo ids whose landing spot is reported
+    float shakeStrength = 0.f, shakeTime = 0.f, shakeLeft = 0.f, shakeClock = 0.f;   // mm shake
+    float gunRecover = 0.f;            // view kick still to settle back, radians
+
+    const Gun *readiedGun()
+    {
+        if (guns.empty() || state.mode != Mode::None)
+            return nullptr;
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (player.isEmpty())
+            return nullptr;
+        MWWorld::InventoryStore &store = player.getClass().getInventoryStore(player);
+        MWWorld::ContainerStoreIterator weapon = store.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
+        if (weapon == store.end())
+            return nullptr;
+        auto found = guns.find(Misc::StringUtils::lowerCase(weapon->getCellRef().getRefId()));
+        return found == guns.end() ? nullptr : &found->second;
+    }
+
     struct Rider
     {
         std::string driver;
@@ -794,6 +823,13 @@ namespace mwmp
 
         if (verb == "hello")
             return true;
+
+        if (verb == "caps")
+        {
+            // which verbs this build knows: answered with the chat command /mmcaps <feature level>
+            chatQueue.push_back("/mmcaps " + std::to_string(FEATURE_LEVEL));
+            return true;
+        }
 
         if (verb == "drive")
         {
@@ -1064,6 +1100,44 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "gun")
+        {
+            if (tokens.size() < 3)
+                return true;
+            std::string id = Misc::StringUtils::lowerCase(tokens[2]);
+            if (id == "off")
+            {
+                if (tokens.size() > 3)
+                    guns.erase(Misc::StringUtils::lowerCase(tokens[3]));
+                else
+                    guns.clear();
+                return true;
+            }
+            Gun gun;
+            gun.rate = osg::clampBetween(number(tokens, 3, 6.f), 0.2f, 40.f);
+            gun.recoil = osg::DegreesToRadians(osg::clampBetween(number(tokens, 4, 0.f), 0.f, 20.f));
+            gun.speed = osg::clampBetween(number(tokens, 5, 0.f), 0.f, 30000.f);
+            gun.scale = osg::clampBetween(number(tokens, 6, 0.f), 0.f, 50.f);
+            guns[id] = gun;
+            return true;
+        }
+
+        if (verb == "shake")
+        {
+            shakeStrength = osg::DegreesToRadians(osg::clampBetween(number(tokens, 2, 2.f), 0.f, 15.f));
+            shakeTime = shakeLeft = osg::clampBetween(number(tokens, 3, 0.6f), 0.05f, 10.f);
+            return true;
+        }
+
+        if (verb == "impact")
+        {
+            impactAmmo.clear();
+            for (size_t i = 2; i < tokens.size(); ++i)
+                if (!Misc::StringUtils::ciEqual(tokens[i], "off"))
+                    impactAmmo.insert(Misc::StringUtils::lowerCase(tokens[i]));
+            return true;
+        }
+
         if (verb == "jump")
         {
             state.jumpHeight = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 6000.f);
@@ -1216,6 +1290,43 @@ namespace mwmp
 
     void CustomClient::update(float dt)
     {
+        // mm shake: a few mixed frequencies, fading out
+        if (shakeLeft > 0.f)
+        {
+            shakeLeft -= dt;
+            shakeClock += dt;
+            MWRender::Camera *shaken = getCamera();
+            if (shaken)
+            {
+                if (shakeLeft <= 0.f)
+                    shaken->setShake(osg::Vec3f());
+                else
+                {
+                    float fade = shakeLeft / shakeTime;
+                    float amount = shakeStrength * fade * fade;
+                    float t = shakeClock;
+                    shaken->setShake(osg::Vec3f(
+                        amount * (std::sin(t * 61.f) * 0.6f + std::sin(t * 113.f + 1.3f) * 0.4f),
+                        amount * (std::sin(t * 53.f + 0.7f) * 0.6f + std::sin(t * 97.f + 2.1f) * 0.4f),
+                        amount * 0.5f * std::sin(t * 71.f + 0.4f)));
+                }
+            }
+        }
+
+        // mm gun recoil settling back
+        if (gunRecover > 0.f && dt > 0.f)
+        {
+            float back = std::min(gunRecover, std::max(gunRecover * dt * 9.f, 0.0005f));
+            gunRecover -= back;
+            MWWorld::Ptr shooter = MWMechanics::getPlayer();
+            if (MWWorld::World *w = getWorldImp())
+                if (!shooter.isEmpty())
+                {
+                    const ESM::Position &at = shooter.getRefData().getPosition();
+                    w->rotateObject(shooter, at.rot[0] + back, at.rot[1], at.rot[2]);
+                }
+        }
+
         while (!echoQueue.empty())
         {
             ObjectList *objectList = Main::get().getNetworking()->getObjectList();
@@ -1225,6 +1336,19 @@ namespace mwmp
             objectList->cell = Main::get().getLocalPlayer()->cell;
             objectList->sendConsoleCommand();
             echoQueue.pop_front();
+        }
+
+        while (!chatQueue.empty())
+        {
+            LocalPlayer *localPlayer = Main::get().getLocalPlayer();
+            Networking *networking = Main::get().getNetworking();
+            if (localPlayer && networking)
+            {
+                localPlayer->chatMessage = chatQueue.front();
+                networking->getPlayerPacket(ID_CHAT_MESSAGE)->setPlayer(localPlayer);
+                networking->getPlayerPacket(ID_CHAT_MESSAGE)->Send();
+            }
+            chatQueue.pop_front();
         }
 
         updateCutscene(dt);
@@ -1397,8 +1521,15 @@ namespace mwmp
         cutscene.letterboxTarget = 0.f;
         leaveVehicle();
         echoQueue.clear();
+        chatQueue.clear();
         remoteShotScales.clear();
         riders.clear();
+        guns.clear();
+        gunRecover = 0.f;
+        impactAmmo.clear();
+        shakeLeft = 0.f;
+        if (MWRender::Camera *shaken = getCamera())
+            shaken->setShake(osg::Vec3f());
     }
 
     bool CustomClient::isDriving()
@@ -1485,16 +1616,47 @@ namespace mwmp
 
     float CustomClient::getWeaponRate()
     {
-        return state.mode == Mode::None ? 1.f : state.weaponRate;
+        if (state.mode == Mode::None)
+        {
+            const Gun *gun = readiedGun();
+            return gun ? gun->rate : 1.f;
+        }
+        return state.weaponRate;
     }
 
     bool CustomClient::getShotOverride(float &scale, float &speed)
     {
         if (state.mode == Mode::None)
-            return false;
+        {
+            const Gun *gun = readiedGun();
+            if (!gun)
+                return false;
+            scale = gun->scale;
+            speed = gun->speed;
+            // recoil: the view jumps up and mostly settles back
+            if (gun->recoil > 0.f)
+                if (MWWorld::World *world = getWorldImp())
+                {
+                    MWWorld::Ptr player = MWMechanics::getPlayer();
+                    const ESM::Position &at = player.getRefData().getPosition();
+                    world->rotateObject(player, at.rot[0] - gun->recoil, at.rot[1], at.rot[2]);
+                    gunRecover += gun->recoil * 0.8f;
+                }
+            return true;
+        }
         scale = state.shotScale;
         speed = state.shotSpeed;
         return true;
+    }
+
+    void CustomClient::onProjectileStop(const std::string &ammoId, const osg::Vec3f &position, const std::string &what)
+    {
+        if (impactAmmo.empty() || !impactAmmo.count(Misc::StringUtils::lowerCase(ammoId)))
+            return;
+        std::ostringstream report;
+        report << "/mmhit " << ammoId << " " << static_cast<int>(position.x()) << " " << static_cast<int>(position.y())
+               << " " << static_cast<int>(position.z()) << " " << (what.empty() ? "terrain" : what);
+        chatQueue.push_back(report.str());
     }
 
     float CustomClient::getJumpHeight()

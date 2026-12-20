@@ -11,6 +11,8 @@
     custom client and clears the server's queue of expected console commands.
 
     Commands (numbers are game units, names may contain spaces and come last):
+      mm caps                                               answered with the chat command "/mmcaps <feature level>" (2 = seat,
+                                                            eye, rider, jump, gun, shake, impact); older builds only echo it
       mm hello v1                                           capability check: only answered by this client
       mm drive <model> <scale> <distance> <height> <speed> <boost> <step> [stride] [lookdown]
                                                             stride = walk speed at playback 1 (0 = from the model),
@@ -45,6 +47,16 @@
                                                             the vehicle; mouse looks around, shots go to the crosshair
       mm rider <x> <y> <z> <rider>|<driver>                 draw another player held at this spot on the driver's vehicle
       mm rider off [rider]                                  stop that (no name = all)
+      mm gun <refId> <rate> [recoil deg] [shot speed] [scale] on foot, with this weapon readied: its attack animation runs
+                                                            <rate> times faster (a shot on every click), each shot kicks
+                                                            the view up by <recoil>, bolts fly at <shot speed>, drawn at
+                                                            <scale>. Several guns can be set
+      mm gun off [refId]                                    forget one gun, or all
+      mm shake <degrees> <seconds>                          shake the view, fading out over that time (a big blast)
+      mm impact <ammo refId> [...]                          report where this player's own projectiles of these ids land:
+                                                            the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the
+                                                            server (what = refId hit, "terrain" or "water")
+      mm impact off                                         stop reporting
       mm jump <height> [group]                              the jump key leaps the driven vehicle this high (0 = off),
                                                             playing this animation group on takeoff
       mm reach <units> [height]                             driver's melee reaches this far, swung from this height (0 = off)
@@ -85,7 +97,7 @@ namespace mwmp
     {
     public:
         // The custom client's feature level, answered by "mm hello v<level>" for any level up to this one
-        static const int FEATURE_LEVEL = 1;
+        static const int FEATURE_LEVEL = 2;
 
         // Returns true if the command was one of ours and has been handled
         static bool handleConsoleCommand(const std::string &command);
@@ -115,6 +127,8 @@ namespace mwmp
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);
         /// Multiplier on the driver's jump while an mm surge lasts (1 otherwise)
         static float getJumpMultiplier();
+        // the local player's projectile stopped here (mm impact)
+        static void onProjectileStop(const std::string &ammoId, const osg::Vec3f &position, const std::string &what);
         // mm jump: how high a driven vehicle leaps on the jump key (0 = the driver's own jump)
         static float getJumpHeight();
         static void onJump();

@@ -263,7 +263,8 @@ namespace MWRender
         osg::Vec3d focal, position;
         getPosition(focal, position);
 
-        osg::Quat orient = osg::Quat(mRoll, osg::Vec3d(0, 1, 0)) * osg::Quat(getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(getVehicleLookYaw(), osg::Vec3d(0, 0, 1));
+        // Custom client addition: mShake (camera shake for big blasts)
+        osg::Quat orient = osg::Quat(mRoll + mShake.z(), osg::Vec3d(0, 1, 0)) * osg::Quat(getVehicleLookPitch() + mShake.x(), osg::Vec3d(1, 0, 0)) * osg::Quat(getVehicleLookYaw() + mShake.y(), osg::Vec3d(0, 0, 1));
         osg::Vec3d forward = orient * osg::Vec3d(0,1,0);
         osg::Vec3d up = orient * osg::Vec3d(0,0,1);
 

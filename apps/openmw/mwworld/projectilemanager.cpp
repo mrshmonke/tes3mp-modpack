@@ -594,6 +594,11 @@ namespace MWWorld
             if (projectile->getHitWater())
                 mRendering->emitWaterRipple(pos);
 
+            // Custom client addition: tell the server where the local player's projectile stopped (mm impact)
+            if (projectileState.getCaster() == MWMechanics::getPlayer())
+                mwmp::CustomClient::onProjectileStop(projectileState.mIdArrow, pos,
+                    projectile->getHitWater() ? "water" : target.isEmpty() ? "" : target.getCellRef().getRefId());
+
             MWMechanics::projectileHit(caster, target, bow, projectileRef.getPtr(), pos, projectileState.mAttackStrength);
             cleanupProjectile(projectileState);
         }
