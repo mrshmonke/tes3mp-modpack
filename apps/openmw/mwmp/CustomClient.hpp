@@ -154,6 +154,9 @@ namespace mwmp
         static float getJumpMultiplier();
         // mm hitboxfor: is this point inside another player's enlarged hit volume? (target = that player)
         static bool findHitVolume(const osg::Vec3f &point, MWWorld::Ptr &target);
+        // the activate key with nothing in reach: another player's vehicle (mm hitboxfor) under the crosshair, up to
+        // 900 units away, is activated instead
+        static bool findActivateVolume(MWWorld::Ptr &target);
         // the same along a swing from origin, towards direction, up to reach; point = where it enters
         static bool findHitVolumeAlong(const osg::Vec3f &origin, const osg::Vec3f &direction, float reach,
             MWWorld::Ptr &target, osg::Vec3f &point);

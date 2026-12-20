@@ -347,6 +347,7 @@ namespace
         std::string turretNode, turretGunner;      // mm turret
         osg::ref_ptr<TurretCallback> turret;
         bool hasSeat = false, hasEye = false;      // mm seat, mm eye (gunner)
+        float eyeAlign = 0.f;                      // seconds left of holding the view on the vehicle's facing
         bool eyeYawValid = false;                  // the seat view turns with the vehicle
         float eyeDriverYaw = 0.f;
         osg::Vec3f seat, eye;
@@ -1286,6 +1287,7 @@ namespace mwmp
                 state.eye = spot;
                 state.hasEye = true;
                 state.eyeYawValid = false;   // start looking the way the vehicle faces, then turn with it
+                state.eyeAlign = 1.2f;       // held for a moment: the server's own teleport to the seat resets facing
                 if (MWRender::Camera *camera = getCamera())
                     camera->setVehicleRigid(true);
             }
@@ -1723,6 +1725,9 @@ namespace mwmp
                     ++entry;
         }
 
+        if (state.eyeAlign > 0.f)
+            state.eyeAlign -= dt;
+
         // mm shake: a few mixed frequencies, fading out
         if (shakeLeft > 0.f)
         {
@@ -2032,7 +2037,7 @@ namespace mwmp
         {
             // The gunner's view starts along the vehicle's facing and is carried round when the vehicle turns
             const ESM::Position &own = player.getRefData().getPosition();
-            if (!state.eyeYawValid)
+            if (!state.eyeYawValid || state.eyeAlign > 0.f)
                 world->rotateObject(player, own.rot[0], own.rot[1], driverYaw);
             else if (driverYaw != state.eyeDriverYaw)
             {
@@ -2152,6 +2157,18 @@ namespace mwmp
             }
         }
         return false;
+    }
+
+    bool CustomClient::findActivateVolume(MWWorld::Ptr &target)
+    {
+        MWRender::Camera *camera = getCamera();
+        if (hitVolumes.empty() || !camera || state.mode != Mode::None)
+            return false;
+        osg::Vec3d focal, cameraPos;
+        camera->getPosition(focal, cameraPos);
+        osg::Quat look = osg::Quat(camera->getVehicleLookPitch(), osg::Vec3d(1, 0, 0)) * osg::Quat(camera->getVehicleLookYaw(), osg::Vec3d(0, 0, 1));
+        osg::Vec3f point;
+        return findHitVolumeAlong(osg::Vec3f(focal), look * osg::Vec3f(0, 1, 0), 900.f, target, point);
     }
 
     bool CustomClient::findHitVolumeAlong(const osg::Vec3f &origin, const osg::Vec3f &direction, float reach,

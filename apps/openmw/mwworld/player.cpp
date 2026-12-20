@@ -10,6 +10,7 @@
     Include additional headers for multiplayer purposes
 */
 #include "../mwmp/Main.hpp"
+#include "../mwmp/CustomClient.hpp"
 #include "../mwmp/Networking.hpp"
 #include "../mwmp/ObjectList.hpp"
 /*
@@ -248,11 +249,20 @@ namespace MWWorld
 
         MWWorld::Ptr toActivate = MWBase::Environment::get().getWorld()->getFacedObject();
 
-        if (toActivate.isEmpty())
-            return;
+        // Custom client addition: another player's vehicle is far bigger than the body the game can reach, so the
+        // activate key also takes one under the crosshair by its hit volume (mm hitboxfor)
+        MWWorld::Ptr vehicle;
+        if ((toActivate.isEmpty() || !toActivate.getClass().hasToolTip(toActivate))
+            && mwmp::CustomClient::findActivateVolume(vehicle))
+            toActivate = vehicle;
+        else
+        {
+            if (toActivate.isEmpty())
+                return;
 
-        if (!toActivate.getClass().hasToolTip(toActivate))
-            return;
+            if (!toActivate.getClass().hasToolTip(toActivate))
+                return;
+        }
 
         /*
             Start of tes3mp change (major)
