@@ -303,6 +303,7 @@ namespace
         bool local = false;
         bool hasStart = false;
         osg::Vec3f start;
+        float age = 0.f;
     };
     std::map<std::string, Pose> poses;   // by lower-case player name ("" = the local player)
 
@@ -1631,7 +1632,9 @@ namespace mwmp
                 found = findDrawn(entry->first, at, yaw, &posed);
             if (pose.local && found)
             {
-                if (!pose.hasStart)
+                // the server's own move onto the seat can arrive just after the pose: only moving later counts
+                pose.age += dt;
+                if (!pose.hasStart || pose.age < 1.f)
                 {
                     pose.start = at;
                     pose.hasStart = true;
@@ -2037,14 +2040,23 @@ namespace mwmp
         {
             // The gunner's view starts along the vehicle's facing and is carried round when the vehicle turns
             const ESM::Position &own = player.getRefData().getPosition();
+            // The camera is turned itself as well as the body: a seated gunner stands still, and the game's camera
+            // for a standing third-person player ("standing preview") does not follow the body's facing
+            MWRender::Camera *seatView = getCamera();
             if (!state.eyeYawValid || state.eyeAlign > 0.f)
+            {
                 world->rotateObject(player, own.rot[0], own.rot[1], driverYaw);
+                if (seatView)
+                    seatView->setYaw(-driverYaw);
+            }
             else if (driverYaw != state.eyeDriverYaw)
             {
                 float turned = driverYaw - state.eyeDriverYaw;
                 if (turned > osg::PI) turned -= 2.f * osg::PI;
                 if (turned < -osg::PI) turned += 2.f * osg::PI;
                 world->rotateObject(player, own.rot[0], own.rot[1], own.rot[2] + turned);
+                if (seatView)
+                    seatView->setYaw(seatView->getYaw() - turned);
             }
             state.eyeDriverYaw = driverYaw;
             state.eyeYawValid = true;
