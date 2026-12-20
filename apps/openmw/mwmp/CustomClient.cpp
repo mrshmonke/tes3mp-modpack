@@ -828,6 +828,7 @@ namespace
         state.hasSeat = state.hasEye = false;
         state.jumpHeight = 0.f;
         state.jumpGroup.clear();
+        MWPhysics::setPlayerGravity(1.f);
         MWPhysics::setPlayerPinned(false);
         if (MWRender::Camera *seatCamera = getCamera())
             seatCamera->setVehicleRigid(false);
@@ -1131,6 +1132,7 @@ namespace mwmp
                 if (tokens[2] != state.model)
                 {
                     state.model = tokens[2];
+                    releaseFlames(ownFlameSet);   // the new model has its own flame nodes
                     createVisual();
                 }
                 if (tokens.size() > 3)
@@ -1439,7 +1441,9 @@ namespace mwmp
         if (verb == "jump")
         {
             state.jumpHeight = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 6000.f);
-            state.jumpGroup = tokens.size() > 3 ? tokens[3] : std::string();
+            state.jumpGroup = tokens.size() > 3 && tokens[3] != "-" ? tokens[3] : std::string();
+            if (state.mode == Mode::Driver)
+                MWPhysics::setPlayerGravity(osg::clampBetween(number(tokens, 4, 1.f), 0.2f, 10.f));
             return true;
         }
 
@@ -1623,6 +1627,7 @@ namespace mwmp
             osg::Node *base = found ? posed.getRefData().getBaseNode() : nullptr;
             if (base != pose.base || (base && pose.applied.empty()))
             {
+                const bool changed = base != pose.base;
                 releasePose(pose);
                 pose.base = base;
                 if (base)
@@ -1638,10 +1643,20 @@ namespace mwmp
                         find.mFoundNode->addUpdateCallback(callback);
                         pose.applied.emplace_back(find.mFoundNode, callback);
                     }
+                if (changed)
+                    LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: pose on %s, %d of %d bones found",
+                    pose.local ? "self" : entry->first.c_str(), static_cast<int>(pose.applied.size()),
+                    static_cast<int>(pose.bones.size()));
             }
             pose.weight = std::min(1.f, pose.weight + dt * 3.5f);
             for (auto &applied : pose.applied)
+            {
                 applied.second->mWeight = pose.weight;
+                // The engine re-adds its animation controllers whenever the playing groups change, which would put
+                // them after this callback and undo the pose: keep ours last
+                applied.first->removeUpdateCallback(applied.second);
+                applied.first->addUpdateCallback(applied.second);
+            }
             ++entry;
         }
 

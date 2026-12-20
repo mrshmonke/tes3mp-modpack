@@ -62,6 +62,7 @@
 #include "../mwgui/tooltips.hpp"
 
 #include "../mwmp/CustomClient.hpp"
+#include "../mwphysics/constants.hpp"
 
 namespace
 {
@@ -1258,7 +1259,7 @@ namespace MWClass
         {
             const float vehicleJump = mwmp::CustomClient::getJumpHeight();
             if (vehicleJump > 0.f)
-                x = std::sqrt(2.f * Constants::GravityConst * Constants::UnitsPerMeter * vehicleJump);
+                x = std::sqrt(2.f * Constants::GravityConst * Constants::UnitsPerMeter * MWPhysics::getPlayerGravity() * vehicleJump);
             x *= mwmp::CustomClient::getJumpMultiplier();
         }
 

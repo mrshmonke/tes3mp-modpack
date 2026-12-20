@@ -75,6 +75,8 @@
                                                             the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the
                                                             server (what = refId hit, "terrain" or "water")
       mm impact off                                         stop reporting
+      mm jump <height> [group or -] [gravity]               gravity = multiplier on gravity for this driver (default 1;
+                                                            2.5 makes the same height a quick hop instead of a float)
       mm jump <height> [group]                              the jump key leaps the driven vehicle this high (0 = off),
                                                             playing this animation group on takeoff
       mm reach <units> [height]                             driver's melee reaches this far, swung from this height (0 = off)

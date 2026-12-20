@@ -28,6 +28,10 @@ namespace MWPhysics
     void setPlayerPinned(bool pinned) { sPlayerPinned.store(pinned); }
     bool getPlayerPinned() { return sPlayerPinned.load(); }
 
+    static std::atomic<float> sPlayerGravity{1.f};
+    void setPlayerGravity(float scale) { sPlayerGravity.store(scale); }
+    float getPlayerGravity() { return sPlayerGravity.load(); }
+
     static std::atomic<float> sPlayerWade{0.f};
     void setPlayerWade(float depth) { sPlayerWade.store(depth); }
     float getPlayerWade() { return sPlayerWade.load(); }

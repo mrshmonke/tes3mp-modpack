@@ -18,6 +18,9 @@ namespace MWPhysics
     // Custom client addition: the local player is held in a seat on someone else's vehicle; physics leaves them alone
     void setPlayerPinned(bool pinned);
     bool getPlayerPinned();
+    // Custom client addition: gravity multiplier for the local player (a vehicle's jump can be made snappier)
+    void setPlayerGravity(float scale);
+    float getPlayerGravity();
     void setPlayerWade(float depth);
     float getPlayerWade();
     static constexpr float sStepSizeDown = 62.0f;

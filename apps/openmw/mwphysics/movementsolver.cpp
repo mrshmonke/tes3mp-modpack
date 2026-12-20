@@ -414,7 +414,8 @@ namespace MWPhysics
             physicActor->setInertialForce(osg::Vec3f(0.f, 0.f, 0.f));
         else
         {
-            inertia.z() -= time * Constants::GravityConst * Constants::UnitsPerMeter;
+            inertia.z() -= time * Constants::GravityConst * Constants::UnitsPerMeter
+                * (physicActor->getPtr().getCellRef().getRefId() == "player" ? getPlayerGravity() : 1.f);
             if (inertia.z() < 0)
                 inertia.z() *= actor.mSlowFall;
             if (actor.mSlowFall < 1.f) {
