@@ -75,6 +75,9 @@
                                                             box of these half extents standing on their feet (0 to 2*hz
                                                             up), turned with them. Hits only; nothing collides with it
       mm hitboxfor off
+      mm turretfor <Node_Name> <driver name>|<aimer name>   on that driver's vehicle as drawn here, the node turns to where
+                                                            the aimer (its gunner; may be this player) is looking
+      mm turretfor off [driver name]
       mm shake <degrees> <seconds>                          shake the view, fading out over that time (a big blast)
       mm impact <ammo refId> [...]                          report where this player's own projectiles of these ids land:
                                                             the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the

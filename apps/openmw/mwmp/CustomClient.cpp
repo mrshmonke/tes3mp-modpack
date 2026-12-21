@@ -179,6 +179,24 @@ namespace
     };
     FlameSpec ownFlames;                                  // mm boostfx
     FlameSet ownFlameSet;
+    struct RemoteTurret
+    {
+        std::string node, aimer;
+        osg::Node *base = nullptr;
+        osg::ref_ptr<osg::Node> bone;
+        osg::ref_ptr<TurretCallback> callback;
+    };
+    std::map<std::string, RemoteTurret> remoteTurrets;    // mm turretfor, by lower-case driver name
+
+    void releaseTurret(RemoteTurret &turret)
+    {
+        if (turret.bone && turret.callback)
+            turret.bone->removeUpdateCallback(turret.callback);
+        turret.bone = nullptr;
+        turret.callback = nullptr;
+        turret.base = nullptr;
+    }
+
     std::map<std::string, osg::Vec3f> hitVolumes;         // mm hitboxfor, half extents by lower-case refId prefix
     std::map<std::string, FlameSpec> remoteFlames;        // mm boostfxfor, by lower-case creature refId prefix
     std::map<std::string, FlameSet> remoteFlameSets;      // by lower-case player name
@@ -1429,6 +1447,39 @@ namespace mwmp
             return true;
         }
 
+        if (verb == "turretfor")
+        {
+            if (tokens.size() < 3)
+                return true;
+            if (Misc::StringUtils::ciEqual(tokens[2], "off"))
+            {
+                std::string who = Misc::StringUtils::lowerCase(joinFrom(tokens, 3));
+                for (auto entry = remoteTurrets.begin(); entry != remoteTurrets.end();)
+                    if (who.empty() || entry->first == who)
+                    {
+                        releaseTurret(entry->second);
+                        entry = remoteTurrets.erase(entry);
+                    }
+                    else
+                        ++entry;
+                return true;
+            }
+            std::string names = joinFrom(tokens, 3);
+            size_t bar = names.find('|');
+            if (bar == std::string::npos || bar == 0 || bar + 1 >= names.size())
+                return true;
+            std::string driver = Misc::StringUtils::lowerCase(names.substr(0, bar));
+            auto old = remoteTurrets.find(driver);
+            if (old != remoteTurrets.end())
+                releaseTurret(old->second);
+            RemoteTurret turret;
+            turret.node = tokens[2];
+            std::replace(turret.node.begin(), turret.node.end(), '_', ' ');
+            turret.aimer = names.substr(bar + 1);
+            remoteTurrets[driver] = turret;
+            return true;
+        }
+
         if (verb == "hitboxfor")
         {
             if (tokens.size() < 6)
@@ -1681,6 +1732,47 @@ namespace mwmp
                 applied.first->addUpdateCallback(applied.second);
             }
             ++entry;
+        }
+
+        // mm turretfor: guns on other players' vehicles follow their gunner's aim
+        for (auto &entry : remoteTurrets)
+        {
+            RemoteTurret &turret = entry.second;
+            osg::Vec3f driverAt, aimerAt;
+            float driverYaw = 0.f, aimYaw = 0.f;
+            MWWorld::Ptr driverPtr;
+            LocalPlayer *self = Main::get().getLocalPlayer();
+            if (self && Misc::StringUtils::ciEqual(self->npc.mName, entry.first))
+                continue;   // this player's own vehicle is mm turret
+            osg::Node *base = nullptr;
+            if (findDrawn(entry.first, driverAt, driverYaw, &driverPtr))
+                base = driverPtr.getRefData().getBaseNode();
+            if (base != turret.base || (base && !turret.bone))
+            {
+                releaseTurret(turret);
+                turret.base = base;
+                if (base)
+                {
+                    SceneUtil::FindByNameVisitor find(turret.node);
+                    base->accept(find);
+                    if (find.mFoundNode)
+                    {
+                        turret.bone = find.mFoundNode;
+                        turret.callback = new TurretCallback;
+                        turret.bone->addUpdateCallback(turret.callback);
+                    }
+                }
+            }
+            if (!turret.callback)
+                continue;
+            if (self && Misc::StringUtils::ciEqual(self->npc.mName, turret.aimer))
+            {
+                MWRender::Camera *view = getCamera();
+                aimYaw = view ? -view->getVehicleLookYaw() : driverYaw;
+            }
+            else if (!findDrawn(turret.aimer, aimerAt, aimYaw))
+                aimYaw = driverYaw;
+            turret.callback->mAngle = aimYaw - driverYaw;
         }
 
         // mm boostfxfor: thruster flames on other players' vehicles
@@ -1976,6 +2068,9 @@ namespace mwmp
         guns.clear();
         gunRecover = 0.f;
         hitVolumes.clear();
+        for (auto &entry : remoteTurrets)
+            releaseTurret(entry.second);
+        remoteTurrets.clear();
         for (auto &entry : poses)
             releasePose(entry.second);
         poses.clear();
@@ -2045,7 +2140,6 @@ namespace mwmp
             MWRender::Camera *seatView = getCamera();
             if (!state.eyeYawValid || state.eyeAlign > 0.f)
             {
-                world->rotateObject(player, own.rot[0], own.rot[1], driverYaw);
                 if (seatView)
                     seatView->setYaw(-driverYaw);
             }
@@ -2054,13 +2148,26 @@ namespace mwmp
                 float turned = driverYaw - state.eyeDriverYaw;
                 if (turned > osg::PI) turned -= 2.f * osg::PI;
                 if (turned < -osg::PI) turned += 2.f * osg::PI;
-                world->rotateObject(player, own.rot[0], own.rot[1], own.rot[2] + turned);
                 if (seatView)
                     seatView->setYaw(seatView->getYaw() - turned);
             }
             state.eyeDriverYaw = driverYaw;
             state.eyeYawValid = true;
         }
+        // A seated rider's (hidden) body faces where they look, so other clients can turn the vehicle's gun to
+        // their aim; the standing camera does not turn the body by itself
+        if (!player.isEmpty())
+            if (MWRender::Camera *aimView = getCamera())
+            {
+                const ESM::Position &own = player.getRefData().getPosition();
+                float want = -aimView->getYaw();
+                float off = want - own.rot[2];
+                while (off > osg::PI) off -= 2.f * osg::PI;
+                while (off < -osg::PI) off += 2.f * osg::PI;
+                if (std::abs(off) > 0.002f)
+                    world->rotateObject(player, own.rot[0], own.rot[1], want);
+            }
+
         if (state.hasEye)
             if (MWRender::Camera *camera = getCamera())
             {
