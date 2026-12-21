@@ -815,10 +815,20 @@ namespace
         state.hud->setCaption(MyGUI::UString(text));
     }
 
+    bool fallFree = false;   // the next landing does no fall damage (left a vehicle in mid-air)
+
     void leaveVehicle()
     {
         if (state.mode == Mode::None)
             return;
+        // Leaving a vehicle in mid-air (eject at the top of a jump): the fall that follows is the vehicle's, not the pilot's
+        if (state.mode == Mode::Driver)
+        {
+            MWWorld::World *leaveWorld = getWorldImp();
+            MWWorld::Ptr pilot = MWMechanics::getPlayer();
+            if (leaveWorld && !pilot.isEmpty() && !leaveWorld->isOnGround(pilot))
+                fallFree = true;
+        }
         state.mode = Mode::None;
         destroyVisual();
         setBodyHidden(false);
@@ -2089,6 +2099,18 @@ namespace mwmp
         return state.mode == Mode::Driver;
     }
 
+    bool CustomClient::takeFallProtection()
+    {
+        if (state.mode == Mode::Driver)
+            return true;
+        if (fallFree)
+        {
+            fallFree = false;
+            return true;
+        }
+        return false;
+    }
+
     bool CustomClient::isInVehicle()
     {
         return state.mode != Mode::None;
@@ -2165,7 +2187,14 @@ namespace mwmp
                 while (off > osg::PI) off -= 2.f * osg::PI;
                 while (off < -osg::PI) off += 2.f * osg::PI;
                 if (std::abs(off) > 0.002f)
+                {
+                    // Turning the body can drag the camera with it (when the game is not in its standing camera
+                    // mode), which turned the view twice per vehicle turn: the camera's own angles are the truth
+                    const float keptYaw = aimView->getYaw(), keptPitch = aimView->getPitch();
                     world->rotateObject(player, own.rot[0], own.rot[1], want);
+                    aimView->setYaw(keptYaw);
+                    aimView->setPitch(keptPitch);
+                }
             }
 
         if (state.hasEye)
@@ -2311,13 +2340,14 @@ namespace mwmp
 
     void CustomClient::onJump()
     {
-        if (state.mode != Mode::Driver || state.jumpGroup.empty() || !state.animation
-            || !state.animation->hasAnimation(state.jumpGroup))
+        if (state.mode != Mode::Driver)
+            return;
+        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: vehicle jump (%.0f)", state.jumpHeight);
+        if (state.jumpGroup.empty() || !state.animation || !state.animation->hasAnimation(state.jumpGroup))
             return;
         if (state.oneShotGroup == state.jumpGroup)
             state.animation->disable(state.jumpGroup);
         playGroup(state.jumpGroup, false, 1.f);
-        LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: vehicle jump (%.0f)", state.jumpHeight);
     }
 
     float CustomClient::getJumpMultiplier()

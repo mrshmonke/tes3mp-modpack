@@ -2400,7 +2400,7 @@ void CharacterController::update(float duration)
             float healthLost = getFallDamage(mPtr, height);
 
             // Custom client: a vehicle's driver doesn't take fall damage (the vehicle steps off roofs and ledges)
-            if (mPtr == getPlayer() && mwmp::CustomClient::isDriving())
+            if (mPtr == getPlayer() && mwmp::CustomClient::takeFallProtection())
                 healthLost = 0.f;
 
             if (healthLost > 0.0f)
