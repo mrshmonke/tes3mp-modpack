@@ -1330,6 +1330,17 @@ namespace mwmp
             if (tokens.size() > 2 && Misc::StringUtils::ciEqual(tokens[2], "off"))
             {
                 std::string who = Misc::StringUtils::lowerCase(joinFrom(tokens, 3));
+                // Riders pass through things while seated (see afterPhysics): solid again once they step off
+                for (const auto &entry : riders)
+                    if (who.empty() || entry.first == who)
+                    {
+                        osg::Vec3f at;
+                        float yaw = 0.f;
+                        MWWorld::Ptr ptr;
+                        MWWorld::World *riderWorld = getWorldImp();
+                        if (riderWorld && findDrawn(entry.first, at, yaw, &ptr))
+                            riderWorld->setActorCollisionMode(ptr, true, true);
+                    }
                 if (who.empty())
                     riders.clear();
                 else
@@ -2153,6 +2164,9 @@ namespace mwmp
             osg::Vec3f spot = driverAt + osg::Quat(driverYaw, osg::Vec3f(0, 0, -1)) * entry.second.seat;
             if ((spot - riderAt).length2() > 0.01f)
                 world->moveObject(riderPtr, spot.x(), spot.y(), spot.z());
+            // A seated rider must not block the vehicle they sit on (the driver ran into their body and wedged)
+            if (world->isActorCollisionEnabled(riderPtr))
+                world->setActorCollisionMode(riderPtr, false, false);
         }
 
         if (state.mode != Mode::Gunner || (!state.hasSeat && !state.hasEye))
