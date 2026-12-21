@@ -36,6 +36,7 @@
 #include "spellresistance.hpp"
 #include "difficultyscaling.hpp"
 #include "actorutil.hpp"
+#include "../mwmp/CustomClient.hpp"
 #include "pathfinding.hpp"
 
 namespace
@@ -375,6 +376,10 @@ namespace MWMechanics
     {
         MWMechanics::CreatureStats &stats = attacker.getClass().getCreatureStats(attacker);
         const MWMechanics::MagicEffects &mageffects = stats.getMagicEffects();
+
+        // Custom client addition: a vehicle the size of a house cannot dodge
+        if (mwmp::CustomClient::isVehicleTarget(victim))
+            return 100.f;
 
         MWBase::World *world = MWBase::Environment::get().getWorld();
         const MWWorld::Store<ESM::GameSetting> &gmst = world->getStore().get<ESM::GameSetting>();

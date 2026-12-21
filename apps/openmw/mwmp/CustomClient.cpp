@@ -815,6 +815,7 @@ namespace
         state.hud->setCaption(MyGUI::UString(text));
     }
 
+    float fallFreeTime = 0.f;   // seconds after leaving a vehicle in which any landing does no fall damage
     bool fallFree = false;   // the next landing does no fall damage (left a vehicle in mid-air)
 
     void leaveVehicle()
@@ -828,6 +829,7 @@ namespace
             MWWorld::Ptr pilot = MWMechanics::getPlayer();
             if (leaveWorld && !pilot.isEmpty() && !leaveWorld->isOnGround(pilot))
                 fallFree = true;
+            fallFreeTime = 8.f;
         }
         state.mode = Mode::None;
         destroyVisual();
@@ -1832,6 +1834,8 @@ namespace mwmp
 
         if (state.eyeAlign > 0.f)
             state.eyeAlign -= dt;
+        if (fallFreeTime > 0.f)
+            fallFreeTime -= dt;
 
         // mm shake: a few mixed frequencies, fading out
         if (shakeLeft > 0.f)
@@ -2099,15 +2103,27 @@ namespace mwmp
         return state.mode == Mode::Driver;
     }
 
-    bool CustomClient::takeFallProtection()
+    bool CustomClient::takeFallProtection(float height, float damage)
     {
-        if (state.mode == Mode::Driver)
-            return true;
-        if (fallFree)
-        {
-            fallFree = false;
-            return true;
-        }
+        bool spared = state.mode == Mode::Driver || fallFree || fallFreeTime > 0.f;
+        fallFree = false;
+        if (damage > 0.f)
+            LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: landed from %.0f, fall damage %.0f %s", height, damage,
+                spared ? "spared (vehicle)" : "taken");
+        return spared;
+    }
+
+    bool CustomClient::isVehicleTarget(const MWWorld::Ptr &victim)
+    {
+        if (hitVolumes.empty() || victim.isEmpty())
+            return false;
+        mwmp::DedicatedPlayer *other = mwmp::PlayerList::getPlayer(victim);
+        if (!other || other->creatureRefId.empty())
+            return false;
+        std::string refId = Misc::StringUtils::lowerCase(other->creatureRefId);
+        for (const auto &entry : hitVolumes)
+            if (refId.compare(0, entry.first.size(), entry.first) == 0)
+                return true;
         return false;
     }
 

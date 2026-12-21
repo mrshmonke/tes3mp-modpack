@@ -147,7 +147,8 @@ namespace mwmp
 
         static bool isDriving();
         static bool isInVehicle();
-        static bool takeFallProtection();   // true: this landing does no fall damage (driver, or left a vehicle in mid-air)
+        static bool takeFallProtection(float height, float damage);   // true: this landing does no fall damage
+        static bool isVehicleTarget(const MWWorld::Ptr &victim);       // another player's vehicle with a hit volume
 
         // Multiplier on the player's run speed while driving (boost while the sneak key is held)
         static float getSpeedMultiplier(bool boosting);
