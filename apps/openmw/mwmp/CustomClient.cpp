@@ -1984,7 +1984,9 @@ namespace mwmp
                 MWWorld::Ptr driver = MWMechanics::getPlayer();
                 MWWorld::World *flameWorld = getWorldImp();
                 bool lit = (state.boostHeld < 0.15f && state.smoothedSpeed > 60.f) || state.surgeTime > 0.f
-                    || (flameWorld && !driver.isEmpty() && !flameWorld->isOnGround(driver));
+                    // in the air after a jump (a vehicle that cannot jump, or one standing in water, is not thrusting)
+                    || (state.jumpHeight > 0.f && flameWorld && !driver.isEmpty() && !flameWorld->isOnGround(driver)
+                        && !flameWorld->isSwimming(driver) && !flameWorld->isWading(driver));
                 driveFlames(ownFlameSet, ownFlames, state.node, driver, lit, dt);
             }
         }
