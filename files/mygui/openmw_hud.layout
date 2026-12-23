@@ -6,6 +6,41 @@
         <Widget type="ProgressBar" skin="MW_EnergyBar_Yellow" position="13 131 65 12" align="Left Bottom" name="EnemyHealth">
             <Property key="Visible" value="false"/>
         </Widget>
+        <!-- Custom client: one extra bar a server can show above health (mm bar), e.g. blood alcohol -->
+        <Widget type="Button" skin="" position="13 131 65 12" align="Left Bottom" name="ExtraBarFrame">
+            <Property key="Visible" value="false"/>
+            <UserString key="ToolTipType" value="Layout"/>
+            <UserString key="ToolTipLayout" value="TextToolTipOneLine"/>
+            <UserString key="Caption_TextOneLine" value=""/>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_Amber" position="0 0 65 12" align="Left Bottom" name="ExtraBarAmber">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_Red" position="0 0 65 12" align="Left Bottom" name="ExtraBarRed">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_Green" position="0 0 65 12" align="Left Bottom" name="ExtraBarGreen">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_Blue" position="0 0 65 12" align="Left Bottom" name="ExtraBarBlue">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_Yellow" position="0 0 65 12" align="Left Bottom" name="ExtraBarYellow">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_Purple" position="0 0 65 12" align="Left Bottom" name="ExtraBarPurple">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="ProgressBar" skin="MW_EnergyBar_White" position="0 0 65 12" align="Left Bottom" name="ExtraBarWhite">
+                <Property key="NeedMouse" value="false"/>
+                <Property key="Visible" value="false"/>
+            </Widget>
+        </Widget>
         <Widget type="Button" skin="" position="13 146 65 12" align="Left Bottom" name="HealthFrame">
             <UserString key="ToolTipType" value="Layout"/>
             <UserString key="ToolTipLayout" value="HealthToolTip"/>

@@ -12,7 +12,8 @@
 
     Commands (numbers are game units, names may contain spaces and come last):
       mm caps                                               answered with the chat command "/mmcaps <feature level>" (2 = seat,
-                                                            eye, rider, jump, gun, shake, impact); older builds only echo it
+                                                            eye, rider, jump, gun, shake, impact; 3 = bar); older builds
+                                                            only echo it
       mm hello v1                                           capability check: only answered by this client
       mm drive <model> <scale> <distance> <height> <speed> <boost> <step> [stride] [lookdown]
                                                             stride = walk speed at playback 1 (0 = from the model),
@@ -97,6 +98,11 @@
       mm shotfor <creature refId> <scale>                   draw scale for shots by OTHER players disguised as that creature
       mm hud <text>                                         one-line vehicle HUD at the top centre of the screen
       mm hud off                                            hide it
+      mm bar <fraction> [colour] [tooltip text]             a fourth bar above health in the normal HUD, filled to
+                                                            <fraction> (0 to 1). colour = amber (default), red, green,
+                                                            blue, yellow, purple or white. The enemy health bar and the
+                                                            weapon/spell name move up one row while it shows
+      mm bar off                                            hide it
       mm off                                                leave vehicle mode
       mm cam <seconds> <x y z tx ty tz> [...]               scripted camera through keys (position, look-at),
                                                             eased, holding the last key until "mm cam off"
@@ -127,7 +133,7 @@ namespace mwmp
     {
     public:
         // The custom client's feature level, answered by "mm hello v<level>" for any level up to this one
-        static const int FEATURE_LEVEL = 2;
+        static const int FEATURE_LEVEL = 3;
 
         // Returns true if the command was one of ours and has been handled
         static bool handleConsoleCommand(const std::string &command);

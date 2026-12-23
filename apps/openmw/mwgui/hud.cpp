@@ -1,5 +1,7 @@
 #include "hud.hpp"
 
+#include <algorithm>
+
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_ProgressBar.h>
 #include <MyGUI_Button.h>
@@ -112,6 +114,10 @@ namespace MWGui
         , mMagicka(nullptr)
         , mStamina(nullptr)
         , mDrowning(nullptr)
+        , mExtraBarFrame(nullptr)
+        , mExtraBarShown(0)
+        , mExtraBarOn(false)
+        , mHmsVisible(true)
         , mWeapImage(nullptr)
         , mSpellImage(nullptr)
         , mWeapStatus(nullptr)
@@ -147,6 +153,16 @@ namespace MWGui
         getWidget(mMagicka, "Magicka");
         getWidget(mStamina, "Stamina");
         getWidget(mEnemyHealth, "EnemyHealth");
+        getWidget(mExtraBarFrame, "ExtraBarFrame");
+        static const char* const extraBarColours[][2] = { {"amber", "Amber"}, {"red", "Red"}, {"green", "Green"},
+            {"blue", "Blue"}, {"yellow", "Yellow"}, {"purple", "Purple"}, {"white", "White"} };
+        for (const auto& colour : extraBarColours)
+        {
+            MyGUI::ProgressBar* bar = nullptr;
+            getWidget(bar, std::string("ExtraBar") + colour[1]);
+            bar->setProgressRange(1000);
+            mExtraBars.push_back(std::make_pair(std::string(colour[0]), bar));
+        }
         mHealthManaStaminaBaseLeft = mHealthFrame->getLeft();
 
         MyGUI::Widget *healthFrame, *magickaFrame, *fatigueFrame;
@@ -584,7 +600,36 @@ namespace MWGui
         mHealth->setVisible(visible);
         mMagicka->setVisible(visible);
         mStamina->setVisible(visible);
+        mHmsVisible = visible;
+        for (size_t i = 0; i < mExtraBars.size(); ++i)
+            mExtraBars[i].second->setVisible(visible && i == mExtraBarShown);
         updatePositions();
+    }
+
+    void HUD::setExtraBar(bool on, float fraction, const std::string& colour, const std::string& tip)
+    {
+        if (on != mExtraBarOn)
+        {
+            // it takes the enemy health bar's place: that bar and the weapon/spell name sit one row higher meanwhile
+            const MyGUI::IntPoint row(0, on ? -15 : 15);
+            mEnemyHealth->setPosition(mEnemyHealth->getPosition() + row);
+            mWeaponSpellBox->setPosition(mWeaponSpellBox->getPosition() + row);
+            mExtraBarFrame->setVisible(on);
+            mExtraBarOn = on;
+        }
+        if (!on)
+            return;
+
+        mExtraBarShown = 0;   // amber unless a known colour is named
+        for (size_t i = 0; i < mExtraBars.size(); ++i)
+            if (mExtraBars[i].first == colour)
+                mExtraBarShown = i;
+        for (size_t i = 0; i < mExtraBars.size(); ++i)
+            mExtraBars[i].second->setVisible(mHmsVisible && i == mExtraBarShown);
+        mExtraBars[mExtraBarShown].second->setProgressPosition(
+            static_cast<size_t>(std::max(0.f, std::min(1.f, fraction)) * 1000.f + 0.5f));
+        mExtraBarFrame->setUserString("ToolTipType", tip.empty() ? "" : "Layout");
+        mExtraBarFrame->setUserString("Caption_TextOneLine", tip);
     }
 
     void HUD::setWeapVisible(bool visible)

@@ -106,4 +106,48 @@
         <Child type="Widget" skin="BlackBG" offset="2 2 60 8" align="Stretch" name="Client"/>
     </Resource>
 
+    <!-- Custom client: colours for the extra bar (mm bar) -->
+    <Resource type="ResourceSkin" name="MW_BarTrack_Amber" size="16 8" texture="textures\menu_bar_gray.dds" >
+        <Property key="Colour" value="0.86 0.56 0.12"/>
+        <BasisSkin type="MainSkin" offset="0 0 16 8" align="Stretch">
+            <State name="normal" offset="0 0 16 8"/>
+        </BasisSkin>
+    </Resource>
+    <Resource type="ResourceSkin" name="MW_BarTrack_Purple" size="16 8" texture="textures\menu_bar_gray.dds" >
+        <Property key="Colour" value="0.62 0.35 0.85"/>
+        <BasisSkin type="MainSkin" offset="0 0 16 8" align="Stretch">
+            <State name="normal" offset="0 0 16 8"/>
+        </BasisSkin>
+    </Resource>
+    <Resource type="ResourceSkin" name="MW_BarTrack_White" size="16 8" texture="textures\menu_bar_gray.dds" >
+        <Property key="Colour" value="0.9 0.9 0.9"/>
+        <BasisSkin type="MainSkin" offset="0 0 16 8" align="Stretch">
+            <State name="normal" offset="0 0 16 8"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="MW_EnergyBar_Amber" size="64 12">
+        <Property key="TrackSkin" value="MW_BarTrack_Amber"/>
+        <Property key="TrackFill" value="1"/>
+
+        <Child type="Widget" skin="MW_Box" offset="0 0 64 12" align="Stretch"/>
+        <Child type="Widget" skin="BlackBG" offset="2 2 60 8" align="Stretch" name="Client"/>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="MW_EnergyBar_Purple" size="64 12">
+        <Property key="TrackSkin" value="MW_BarTrack_Purple"/>
+        <Property key="TrackFill" value="1"/>
+
+        <Child type="Widget" skin="MW_Box" offset="0 0 64 12" align="Stretch"/>
+        <Child type="Widget" skin="BlackBG" offset="2 2 60 8" align="Stretch" name="Client"/>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="MW_EnergyBar_White" size="64 12">
+        <Property key="TrackSkin" value="MW_BarTrack_White"/>
+        <Property key="TrackFill" value="1"/>
+
+        <Child type="Widget" skin="MW_Box" offset="0 0 64 12" align="Stretch"/>
+        <Child type="Widget" skin="BlackBG" offset="2 2 60 8" align="Stretch" name="Client"/>
+    </Resource>
+
 </MyGUI>

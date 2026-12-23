@@ -288,6 +288,7 @@ namespace MWGui
 
     // sets the visibility of the hud health/magicka/stamina bars
     void setHMSVisibility(bool visible) override;
+    void setExtraBar(bool on, float fraction, const std::string& colour, const std::string& tip) override;
     // sets the visibility of the hud minimap
     void setMinimapVisibility(bool visible) override;
     void setWeaponVisibility(bool visible) override;

@@ -32,6 +32,7 @@
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwbase/windowmanager.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include <components/misc/rng.hpp>
 
@@ -405,6 +406,7 @@ namespace
     };
 
     State state;
+    bool extraBarShown = false;   // mm bar: the server's extra HUD bar is up
     std::deque<std::string> echoQueue;
     // Things the client tells the server by itself go out as chat commands ("/mmhit ..."): the server kicks a player
     // for a console line it did not send first, so the echo channel can't carry them
@@ -1618,6 +1620,19 @@ namespace mwmp
             return true;
         }
 
+        // mm bar <fraction 0..1> [colour] [tooltip text]   /   mm bar off
+        if (verb == "bar")
+        {
+            MWBase::WindowManager *windows = MWBase::Environment::get().getWindowManager();
+            extraBarShown = tokens.size() > 2 && !Misc::StringUtils::ciEqual(tokens[2], "off");
+            if (extraBarShown)
+                windows->setExtraBar(true, number(tokens, 2, 0.f),
+                    tokens.size() > 3 ? Misc::StringUtils::lowerCase(tokens[3]) : "amber", joinFrom(tokens, 4));
+            else
+                windows->setExtraBar(false, 0.f, "", "");
+            return true;
+        }
+
         if (verb == "hud")
         {
             std::string text = joinFrom(tokens, 2);
@@ -2093,6 +2108,7 @@ namespace mwmp
         stopCamera();
         cutscene.letterboxTarget = 0.f;
         leaveVehicle();
+        extraBarShown = false;   // the HUD itself is already gone when this runs at shutdown
         echoQueue.clear();
         chatQueue.clear();
         remoteShotScales.clear();

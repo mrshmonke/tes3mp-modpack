@@ -255,6 +255,9 @@ namespace MWBase
             /// sets the visibility of the hud health/magicka/stamina bars
             virtual void setHMSVisibility(bool visible) = 0;
 
+            /// Custom client: the extra HUD bar above health (see HUD::setExtraBar)
+            virtual void setExtraBar(bool on, float fraction, const std::string& colour, const std::string& tip) = 0;
+
             /// sets the visibility of the hud minimap
             virtual void setMinimapVisibility(bool visible) = 0;
             virtual void setWeaponVisibility(bool visible) = 0;

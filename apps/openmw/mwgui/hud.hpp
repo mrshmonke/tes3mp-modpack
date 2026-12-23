@@ -1,6 +1,10 @@
 #ifndef OPENMW_GAME_MWGUI_HUD_H
 #define OPENMW_GAME_MWGUI_HUD_H
 
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "mapwindow.hpp"
 #include "statswatcher.hpp"
 
@@ -30,6 +34,9 @@ namespace MWGui
         void setDrowningBarVisible(bool visible);
 
         void setHmsVisible(bool visible);
+        /// Custom client: a fourth bar above health, filled to fraction (0..1). colour = red, green, blue, yellow,
+        /// amber, purple or white; tip = its tooltip. The enemy health bar and the weapon/spell name move up to make room.
+        void setExtraBar(bool on, float fraction, const std::string& colour, const std::string& tip);
         void setWeapVisible(bool visible);
         void setSpellVisible(bool visible);
         void setSneakVisible(bool visible);
@@ -63,6 +70,11 @@ namespace MWGui
     private:
         MyGUI::ProgressBar *mHealth, *mMagicka, *mStamina, *mEnemyHealth, *mDrowning;
         MyGUI::Widget* mHealthFrame;
+        MyGUI::Widget* mExtraBarFrame;
+        std::vector<std::pair<std::string, MyGUI::ProgressBar*> > mExtraBars;   // one per colour; one shown at a time
+        size_t mExtraBarShown;
+        bool mExtraBarOn;
+        bool mHmsVisible;
         MyGUI::Widget *mWeapBox, *mSpellBox, *mSneakBox;
         ItemWidget *mWeapImage;
         SpellWidget *mSpellImage;

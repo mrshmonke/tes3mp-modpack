@@ -1008,6 +1008,11 @@ namespace MWGui
         mHud->setHmsVisible (visible);
     }
 
+    void WindowManager::setExtraBar(bool on, float fraction, const std::string& colour, const std::string& tip)
+    {
+        mHud->setExtraBar(on, fraction, colour, tip);
+    }
+
     void WindowManager::setMinimapVisibility(bool visible)
     {
         mHud->setMinimapVisible (visible);
