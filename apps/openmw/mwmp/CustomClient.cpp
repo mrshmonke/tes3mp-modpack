@@ -2308,9 +2308,9 @@ namespace mwmp
         const osg::Vec3f forward = osg::Quat(at.rot[2], osg::Vec3f(0, 0, -1)) * osg::Vec3f(0, 1, 0);
         const float cosHalf = std::cos(osg::DegreesToRadians(state.meleeArc) * 0.5f);
         const float top = state.meleeHeight + 800.f;
-        std::vector<MWWorld::Ptr> near;
-        MWBase::Environment::get().getMechanicsManager()->getActorsInRange(feet, state.meleeReach + top, near);
-        for (const MWWorld::Ptr &actor : near)
+        std::vector<MWWorld::Ptr> nearby;
+        MWBase::Environment::get().getMechanicsManager()->getActorsInRange(feet, state.meleeReach + top, nearby);
+        for (const MWWorld::Ptr &actor : nearby)
         {
             if (actor == player || actor.isEmpty() || !actor.getClass().isActor())
                 continue;
