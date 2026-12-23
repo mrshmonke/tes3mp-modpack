@@ -12,7 +12,7 @@
 
     Commands (numbers are game units, names may contain spaces and come last):
       mm caps                                               answered with the chat command "/mmcaps <feature level>" (2 = seat,
-                                                            eye, rider, jump, gun, shake, impact; 3 = bar); older builds
+                                                            eye, rider, jump, gun, shake, impact; 3 = bar, drunk); older builds
                                                             only echo it
       mm hello v1                                           capability check: only answered by this client
       mm drive <model> <scale> <distance> <height> <speed> <boost> <step> [stride] [lookdown]
@@ -79,6 +79,8 @@
       mm turretfor <Node_Name> <driver name>|<aimer name>   on that driver's vehicle as drawn here, the node turns to where
                                                             the aimer (its gunner; may be this player) is looking
       mm turretfor off [driver name]
+      mm drunk <0..1>                                       drunkenness: the view sways and rolls and walking on foot
+                                                            weaves, more the higher it is; eased in and out; 0 = sober
       mm shake <degrees> <seconds>                          shake the view, fading out over that time (a big blast)
       mm impact <ammo refId> [...]                          report where this player's own projectiles of these ids land:
                                                             the client sends the chat command "/mmhit <ammo> <x> <y> <z> <what>" to the

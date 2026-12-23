@@ -1015,6 +1015,8 @@ namespace
     std::map<std::string, Gun> guns;   // by lower-case weapon refId
     std::set<std::string> impactAmmo;  // mm impact: lower-case ammo ids whose landing spot is reported
     float shakeStrength = 0.f, shakeTime = 0.f, shakeLeft = 0.f, shakeClock = 0.f;   // mm shake
+    float drunkTarget = 0.f, drunkNow = 0.f, drunkClock = 0.f;   // mm drunk: 0 sober .. 1 blackout; eased, never a jump
+    bool drunkApplied = false;
     float gunRecover = 0.f;            // view kick still to settle back, radians
 
     const Gun *readiedGun()
@@ -1522,6 +1524,13 @@ namespace mwmp
             return true;
         }
 
+        // mm drunk <0..1>: the view sways and rolls, and walking weaves, more the higher it is (0 = sober)
+        if (verb == "drunk")
+        {
+            drunkTarget = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 1.f);
+            return true;
+        }
+
         if (verb == "shake")
         {
             shakeStrength = osg::DegreesToRadians(osg::clampBetween(number(tokens, 2, 2.f), 0.f, 15.f));
@@ -1868,27 +1877,45 @@ namespace mwmp
         if (fallFreeTime > 0.f)
             fallFreeTime -= dt;
 
-        // mm shake: a few mixed frequencies, fading out
-        if (shakeLeft > 0.f)
+        // mm shake: a few mixed frequencies, fading out; mm drunk: a slow sway and roll on top
+        if (drunkNow < drunkTarget)
+            drunkNow = std::min(drunkTarget, drunkNow + dt * 0.25f);
+        else if (drunkNow > drunkTarget)
+            drunkNow = std::max(drunkTarget, drunkNow - dt * 0.25f);
+        const bool swaying = drunkNow > 0.001f;
+        if (shakeLeft > 0.f || swaying || drunkApplied)
         {
-            shakeLeft -= dt;
-            shakeClock += dt;
-            MWRender::Camera *shaken = getCamera();
-            if (shaken)
+            osg::Vec3f offset;
+            if (shakeLeft > 0.f)
             {
-                if (shakeLeft <= 0.f)
-                    shaken->setShake(osg::Vec3f());
-                else
+                shakeLeft -= dt;
+                shakeClock += dt;
+                if (shakeLeft > 0.f)
                 {
                     float fade = shakeLeft / shakeTime;
                     float amount = shakeStrength * fade * fade;
                     float t = shakeClock;
-                    shaken->setShake(osg::Vec3f(
+                    offset = osg::Vec3f(
                         amount * (std::sin(t * 61.f) * 0.6f + std::sin(t * 113.f + 1.3f) * 0.4f),
                         amount * (std::sin(t * 53.f + 0.7f) * 0.6f + std::sin(t * 97.f + 2.1f) * 0.4f),
-                        amount * 0.5f * std::sin(t * 71.f + 0.4f)));
+                        amount * 0.5f * std::sin(t * 71.f + 0.4f));
                 }
             }
+            if (swaying)
+            {
+                // nothing until tipsy, then growing faster than the reading: up to 4 degrees of nod, 6 of drift
+                // and 11 of roll, each on two slow waves that never quite line up
+                drunkClock += dt;
+                const float t = drunkClock;
+                const float amount = drunkNow * std::sqrt(drunkNow);
+                offset += osg::Vec3f(
+                    osg::DegreesToRadians(4.f) * amount * (std::sin(t * 0.83f) * 0.7f + std::sin(t * 1.91f + 0.6f) * 0.3f),
+                    osg::DegreesToRadians(6.f) * amount * (std::sin(t * 0.57f + 1.1f) * 0.7f + std::sin(t * 1.37f) * 0.3f),
+                    osg::DegreesToRadians(11.f) * amount * (std::sin(t * 0.71f + 2.3f) * 0.75f + std::sin(t * 1.63f + 0.9f) * 0.25f));
+            }
+            if (MWRender::Camera *shaken = getCamera())
+                shaken->setShake(offset);
+            drunkApplied = swaying;
         }
 
         // mm gun recoil settling back
@@ -2128,6 +2155,8 @@ namespace mwmp
         remoteFlames.clear();
         impactAmmo.clear();
         shakeLeft = 0.f;
+        drunkTarget = drunkNow = 0.f;
+        drunkApplied = false;
         if (MWRender::Camera *shaken = getCamera())
             shaken->setShake(osg::Vec3f());
     }
@@ -2465,6 +2494,14 @@ namespace mwmp
 
     void CustomClient::applyHandling(MWMechanics::Movement &movement, float dt)
     {
+        // mm drunk: on foot, walking forward or back weaves from side to side (from "drunk" up, never when standing)
+        if (state.mode == Mode::None && drunkNow > 0.2f && std::abs(movement.mPosition[1]) > 0.5f)
+        {
+            const float t = drunkClock;
+            const float weave = (drunkNow - 0.2f) / 0.8f * 0.75f
+                * (std::sin(t * 1.13f) * 0.65f + std::sin(t * 2.47f + 1.7f) * 0.35f);
+            movement.mPosition[0] = osg::clampBetween(movement.mPosition[0] + weave, -1.f, 1.f);
+        }
         if (state.mode != Mode::Driver || state.handling == Handling::Walk || dt <= 0.f)
             return;
         auto approach = [](float &value, float target, float step)
