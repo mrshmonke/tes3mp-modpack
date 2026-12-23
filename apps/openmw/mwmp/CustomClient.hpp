@@ -87,7 +87,8 @@
                                                             2.5 makes the same height a quick hop instead of a float)
       mm jump <height> [group]                              the jump key leaps the driven vehicle this high (0 = off),
                                                             playing this animation group on takeoff
-      mm reach <units> [height]                             driver's melee reaches this far, swung from this height (0 = off)
+      mm reach <units> [height] [arc degrees]               driver's melee reaches this far, swung from this height (0 = off);
+                                                            with an arc, every hostile actor in the sweep is struck and none can dodge
       mm wade <depth>                                       driven vehicle walks the bottom in water up to this deep
       mm step <units>                                       how tall an obstacle the driven vehicle steps onto, changed live
       mm rise <units>                                       lift the view along the camera's up axis (after drive/gunner)
@@ -105,6 +106,7 @@
 */
 
 #include <string>
+#include <vector>
 
 #include <osg/Quat>
 #include <osg/Vec3f>
@@ -172,6 +174,7 @@ namespace mwmp
         static void onJump();
         // a driver's melee reach and the height it swings from (mm reach); false = stock reach
         static bool getMeleeReach(float &reach, float &height);
+        static bool getMeleeSweep(std::vector<MWWorld::Ptr> &out);   // driver with mm reach <r> <h> <arc>: hostile actors in the sweep
         /// Mouse yaw in a key-steered vehicle: true if it was taken as a look around instead of turning the player
         static bool steerLook(float yaw);
         /// Turns the player's movement keys into the driven vehicle's throttle, steering and glide (mm handling)

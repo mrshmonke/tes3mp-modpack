@@ -591,11 +591,14 @@ namespace MWClass
 
         // TODO: Use second to work out the hit angle
         std::pair<MWWorld::Ptr, osg::Vec3f> result = world->getHitContact(ptr, dist, targetActors);
-        MWWorld::Ptr victim = result.first;
-        osg::Vec3f hitPosition (result.second);
-        if(victim.isEmpty()) // Didn't hit anything
-            return;
 
+        // Custom client addition: a vehicle's blade (mm reach with an arc) strikes everything hostile in its sweep,
+        // not only the one thing under the crosshair. Each victim gets the whole stock hit below, and its own packets
+        std::vector<MWWorld::Ptr> swept;
+        const bool sweeping = ptr == MWMechanics::getPlayer() && mwmp::CustomClient::getMeleeSweep(swept);
+
+        auto strike = [&](const MWWorld::Ptr &victim, const osg::Vec3f &hitPosition)
+        {
         const MWWorld::Class &othercls = victim.getClass();
         /*
             Start of tes3mp change (major)
@@ -626,7 +629,7 @@ namespace MWClass
         if(!weapon.isEmpty())
             weapskill = weapon.getClass().getEquipmentSkill(weapon);
 
-        float hitchance = MWMechanics::getHitChance(ptr, victim, getSkill(ptr, weapskill));
+        float hitchance = sweeping ? 100.f : MWMechanics::getHitChance(ptr, victim, getSkill(ptr, weapskill));
 
         /*
             Start of tes3mp addition
@@ -749,6 +752,23 @@ namespace MWClass
         MWMechanics::diseaseContact(victim, ptr);
 
         othercls.onHit(victim, damage, healthdmg, weapon, ptr, hitPosition, true);
+        };   // strike
+
+        if (!result.first.isEmpty())
+        {
+            strike(result.first, result.second);
+            if (sweeping)
+                mwmp::Main::get().getLocalPlayer()->updateAttackOrCast();   // one attack packet per victim
+        }
+        for (const MWWorld::Ptr &other : swept)
+        {
+            if (other == result.first)
+                continue;
+            osg::Vec3f at = other.getRefData().getPosition().asVec3();
+            at.z() += world->getHalfExtents(other).z();
+            strike(other, at);
+            mwmp::Main::get().getLocalPlayer()->updateAttackOrCast();
+        }
     }
 
     void Npc::onHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object, const MWWorld::Ptr &attacker, const osg::Vec3f &hitPosition, bool successful) const

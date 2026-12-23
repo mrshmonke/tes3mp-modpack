@@ -30,6 +30,7 @@
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/world.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include <components/misc/rng.hpp>
@@ -373,6 +374,7 @@ namespace
         float jumpHeight = 0.f;                    // mm jump
         std::string jumpGroup;
         float meleeReach = 0.f;                    // mm reach
+        float meleeArc = 0.f;                      // mm reach third token, degrees; 0 = one target under the crosshair
         float meleeHeight = 0.f;
         float boostHeld = 0.f;                     // seconds since the speed code last saw the boost key down
         bool boostLogged = false;
@@ -869,6 +871,7 @@ namespace
             seatCamera->setVehicleRigid(false);
         state.meleeReach = 0.f;
         state.meleeHeight = 0.f;
+        state.meleeArc = 0.f;
         state.vaultBlend = 0.f;
         state.surgeTime = 0.f;
         state.keys.clear();
@@ -1548,6 +1551,8 @@ namespace mwmp
             // height above its feet (a sword the size of a house should hit what it visibly sweeps). 0 = stock reach
             state.meleeReach = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 8000.f);
             state.meleeHeight = osg::clampBetween(number(tokens, 3, 0.f), 0.f, 8000.f);
+            // third token: arc in degrees. With an arc every hostile actor inside the sweep is struck (see getMeleeSweep)
+            state.meleeArc = osg::clampBetween(number(tokens, 4, 0.f), 0.f, 360.f);
             return true;
         }
 
@@ -2243,6 +2248,48 @@ namespace mwmp
             return false;
         reach = state.meleeReach;
         height = state.meleeHeight;
+        return true;
+    }
+
+    bool CustomClient::getMeleeSweep(std::vector<MWWorld::Ptr> &out)
+    {
+        if (state.mode != Mode::Driver || state.meleeReach <= 0.f || state.meleeArc <= 0.f)
+            return false;
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (player.isEmpty())
+            return false;
+        const ESM::Position &at = player.getRefData().getPosition();
+        const osg::Vec3f feet = at.asVec3();
+        const osg::Vec3f forward = osg::Quat(at.rot[2], osg::Vec3f(0, 0, -1)) * osg::Vec3f(0, 1, 0);
+        const float cosHalf = std::cos(osg::DegreesToRadians(state.meleeArc) * 0.5f);
+        const float top = state.meleeHeight + 800.f;
+        std::vector<MWWorld::Ptr> near;
+        MWBase::Environment::get().getMechanicsManager()->getActorsInRange(feet, state.meleeReach + top, near);
+        for (const MWWorld::Ptr &actor : near)
+        {
+            if (actor == player || actor.isEmpty() || !actor.getClass().isActor())
+                continue;
+            if (mwmp::PlayerList::isDedicatedPlayer(actor))
+                continue;   // other players only when aimed at (the crosshair test, and their vehicle's hit volume)
+            const MWMechanics::CreatureStats &stats = actor.getClass().getCreatureStats(actor);
+            if (stats.isDead())
+                continue;
+            // Townsfolk and guards in the arc are spared: only what is fighting, or would attack on sight
+            if (!stats.getAiSequence().isInCombat() && stats.getAiSetting(MWMechanics::CreatureStats::AI_Fight).getModified() < 70)
+                continue;
+            osg::Vec3f away = actor.getRefData().getPosition().asVec3() - feet;
+            if (away.z() < -200.f || away.z() > top)
+                continue;
+            away.z() = 0.f;
+            const float flat = away.length();
+            if (flat > state.meleeReach)
+                continue;
+            if (flat > 150.f && (away / flat) * forward < cosHalf)
+                continue;
+            out.push_back(actor);
+        }
+        if (!out.empty())
+            LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: blade sweep caught %d", static_cast<int>(out.size()));
         return true;
     }
 
