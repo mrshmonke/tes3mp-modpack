@@ -173,14 +173,14 @@
     "port": 44277
   },
   "client": {
-    "build": 40,
+    "build": 52,
     "windows": {
-      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-40-windows/tes3mp-client-windows-40.zip",
-      "sha256": "7350501130f1d2fa85cf40a9dbdfec0aee69725d999d6243af9ef753a2eea116"
+      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-52-windows/tes3mp-client-windows-52.zip",
+      "sha256": "4dd5496747cff3a4fc928ef21b1e5253ea3949ca352bfe08c689d1d3a181bcf1"
     },
     "linux": {
-      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-40-linux/tes3mp-client-linux-40.tar.gz",
-      "sha256": "4a179aeee51c1c9a1ac91b2309ae017232386b478c871b533e287851f5855c77"
+      "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/client-52-linux/tes3mp-client-linux-52.tar.gz",
+      "sha256": "10924de7aaa72edc197569d8f653f8f98a7085d618061fdba3a11b8e8fa2b401"
     }
   }
 }
