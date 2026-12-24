@@ -1227,8 +1227,12 @@ namespace MWClass
         if (ptr == MWMechanics::getPlayer() && mwmp::CustomClient::isDriving() && moveSpeed > 0.f && !swimming)
             // Boost on the sneak key itself: "sneaking" above also needs the sneak animation to be running, which a
             // driver in the weapon stance doesn't reliably have
-            moveSpeed = getRunSpeed(ptr) * mwmp::CustomClient::getSpeedMultiplier(
+        {
+            const float multiplier = mwmp::CustomClient::getSpeedMultiplier(
                 sneaking || stats.getStance(MWMechanics::CreatureStats::Stance_Sneak));
+            const float topSpeed = mwmp::CustomClient::getTopSpeed();
+            moveSpeed = (topSpeed > 0.f ? topSpeed : getRunSpeed(ptr)) * multiplier;
+        }
         /*
             End of custom client addition
         */

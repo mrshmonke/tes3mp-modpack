@@ -30,6 +30,16 @@
       mm tilt <length> <width>                              drawn vehicle pitches and rolls to the ground (0 = level)
       mm hover <height> [bob]                               drawn vehicle floats above the driver's feet, bobbing
       mm auto <shots per second>                            holding attack keeps firing (0 = one shot per click)
+      mm topspeed <units/s>                                 driver's ground speed whatever their own Speed (boost still multiplies; 0 = off)
+      mm chaingun <rounds/s> <dmg min> <dmg max> <range> <spread deg> <loop sound|-> <anim group|-> [report 0|1]
+                                                            (feature level 4) for the seat with the mm fire points: while attack is
+                                                            held no weapon swing; instant rounds from the fire points to the
+                                                            crosshair, tracer streak, muzzle flash and sparks, damage through the
+                                                            normal attack path. report 1: the client sends /mmgun 1 and /mmgun 0
+                                                            when firing starts and stops. mm chaingun off
+      mm chaingunfor <refId prefix> <rounds/s> <range> <loop sound|-> <x y z muzzle>
+                                                            how another player's vehicle of that kind fires (mm chaingunfor off)
+      mm chaingunfire 1|0 <driver name>|<aimer name>        that vehicle's chaingun is firing: tracers along the aimer's facing
       mm key <key name> [chat command]                      in the vehicle that key sends the chat command (SDL key names)
       mm surge <speed mult> <jump mult> <seconds>           timed burst on the vehicle's speed and the driver's jump
       mm armed 0|1                                          0 = this seat has no weapon: nothing readied, clicks do nothing
@@ -135,7 +145,7 @@ namespace mwmp
     {
     public:
         // The custom client's feature level, answered by "mm hello v<level>" for any level up to this one
-        static const int FEATURE_LEVEL = 3;
+        static const int FEATURE_LEVEL = 4;
 
         // Returns true if the command was one of ours and has been handled
         static bool handleConsoleCommand(const std::string &command);
@@ -162,6 +172,7 @@ namespace mwmp
 
         // Multiplier on the player's run speed while driving (boost while the sneak key is held)
         static float getSpeedMultiplier(bool boosting);
+        static float getTopSpeed();   // mm topspeed: units/s, 0 = use the multiplier of the driver's run speed
 
         // While in a vehicle, where the player's projectiles start and which way they fly (toward the crosshair)
         static bool getLaunchOverride(osg::Vec3f &position, osg::Quat &orientation);

@@ -18,6 +18,10 @@
 #include <osg/NodeCallback>
 #include <osg/MatrixTransform>
 #include <osg/PositionAttitudeTransform>
+#include <osg/Geometry>
+#include <osg/BlendFunc>
+#include <osg/Depth>
+#include <osg/LineWidth>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_RenderManager.h>
@@ -57,6 +61,8 @@
 
 #include "DedicatedPlayer.hpp"
 #include "LocalPlayer.hpp"
+#include "MechanicsHelper.hpp"
+#include "../mwrender/vismask.hpp"
 #include <SDL_keyboard.h>
 
 #include "Main.hpp"
@@ -381,6 +387,13 @@ namespace
         bool boostLogged = false;
         float boostBlend = 0.f;                    // 0..1 eased: camera drops back and the view widens
         float autoRate = 0.f, autoClock = 0.f;
+        float topSpeed = 0.f;                      // mm topspeed: ground speed in units/s whatever the driver's own Speed
+        // mm chaingun
+        float gunRate = 0.f, gunMin = 0.f, gunMax = 0.f, gunRange = 0.f, gunSpread = 0.f;
+        std::string gunSound, gunGroup;
+        bool gunReport = false, gunHeld = false, gunFiring = false;
+        float gunClock = 0.f, gunSpin = 0.f;
+        size_t gunBarrel = 0;
         bool armed = true;                         // mm armed 0: weapons stay put away, clicks do nothing     // mm auto: shots per second while attack is held
         size_t nextLaunch = 0;
 
@@ -819,6 +832,149 @@ namespace
         state.hud->setCaption(MyGUI::UString(text));
     }
 
+    // ---- mm chaingun: tracer streaks, flashes and sparks ----
+    struct Streak
+    {
+        osg::ref_ptr<osg::Geometry> node;
+        float life = 0.f;
+    };
+    std::deque<Streak> streaks;
+
+    osg::StateSet *streakState(float width)
+    {
+        static osg::ref_ptr<osg::StateSet> thin, thick;
+        osg::ref_ptr<osg::StateSet> &set = width > 2.f ? thick : thin;
+        if (!set)
+        {
+            set = new osg::StateSet;
+            set->setMode(GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::OVERRIDE);
+            set->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+            set->setMode(GL_BLEND, osg::StateAttribute::ON);
+            set->setAttributeAndModes(new osg::BlendFunc(GL_SRC_ALPHA, GL_ONE), osg::StateAttribute::ON);
+            osg::ref_ptr<osg::Depth> depth = new osg::Depth;
+            depth->setWriteMask(false);
+            set->setAttributeAndModes(depth, osg::StateAttribute::ON);
+            set->setAttributeAndModes(new osg::LineWidth(width), osg::StateAttribute::ON);
+            set->setRenderingHint(osg::StateSet::TRANSPARENT_BIN);
+        }
+        return set;
+    }
+
+    void addLines(const std::vector<osg::Vec3f> &points, const osg::Vec4f &colour, float width, float life)
+    {
+        MWWorld::World *world = getWorldImp();
+        if (!world || points.size() < 2)
+            return;
+        osg::Group *root = world->getRenderingManager()->getLightRoot();
+        if (!root)
+            return;
+        osg::ref_ptr<osg::Geometry> lines = new osg::Geometry;
+        osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array(points.begin(), points.end());
+        osg::ref_ptr<osg::Vec4Array> colours = new osg::Vec4Array;
+        colours->push_back(colour);
+        lines->setVertexArray(vertices);
+        lines->setColorArray(colours, osg::Array::BIND_OVERALL);
+        lines->addPrimitiveSet(new osg::DrawArrays(GL_LINES, 0, static_cast<int>(points.size())));
+        lines->setStateSet(streakState(width));
+        lines->setNodeMask(MWRender::Mask_Effect);
+        lines->setUseDisplayList(false);
+        root->addChild(lines);
+        Streak streak;
+        streak.node = lines;
+        streak.life = life;
+        streaks.push_back(streak);
+    }
+
+    osg::Vec3f scatter(float size)
+    {
+        return osg::Vec3f(Misc::Rng::rollClosedProbability() - 0.5f, Misc::Rng::rollClosedProbability() - 0.5f,
+            Misc::Rng::rollClosedProbability() - 0.5f) * (2.f * size);
+    }
+
+    // One round drawn: a hot streak along the last part of its path, a flash at the muzzle, sparks where it lands
+    void drawRound(const osg::Vec3f &muzzle, const osg::Vec3f &end, bool landed)
+    {
+        const osg::Vec4f core(1.f, 0.78f, 0.45f, 0.95f), glow(1.f, 0.45f, 0.12f, 0.55f);
+        osg::Vec3f path = end - muzzle;
+        float length = path.normalize();
+        if (length < 1.f)
+            return;
+        // the streak is a stretch of the path, not the whole of it, at a random distance: rounds read as moving
+        float streakLength = std::min(length, 900.f + 500.f * Misc::Rng::rollClosedProbability());
+        float start = (length - streakLength) * Misc::Rng::rollClosedProbability();
+        std::vector<osg::Vec3f> streak = { muzzle + path * start, muzzle + path * (start + streakLength) };
+        addLines(streak, glow, 4.f, 0.07f);
+        addLines(streak, core, 1.5f, 0.07f);
+        std::vector<osg::Vec3f> flash;
+        for (int i = 0; i < 4; i++)
+        {
+            flash.push_back(muzzle);
+            flash.push_back(muzzle + path * (40.f + 50.f * Misc::Rng::rollClosedProbability()) + scatter(22.f));
+        }
+        addLines(flash, glow, 4.f, 0.05f);
+        if (landed)
+        {
+            std::vector<osg::Vec3f> sparks;
+            for (int i = 0; i < 5; i++)
+            {
+                sparks.push_back(end);
+                sparks.push_back(end - path * 12.f + scatter(38.f));
+            }
+            addLines(sparks, core, 1.5f, 0.11f);
+        }
+    }
+
+    void updateStreaks(float dt)
+    {
+        for (auto streak = streaks.begin(); streak != streaks.end();)
+        {
+            streak->life -= dt;
+            if (streak->life <= 0.f)
+            {
+                if (streak->node->getNumParents() > 0)
+                    streak->node->getParent(0)->removeChild(streak->node);
+                streak = streaks.erase(streak);
+            }
+            else
+                ++streak;
+        }
+    }
+
+    // mm chaingunfor / chaingunfire: other players' chainguns
+    struct RemoteGunSpec
+    {
+        float rate = 10.f, range = 6000.f;
+        std::string sound;
+        osg::Vec3f muzzle;
+    };
+    std::map<std::string, RemoteGunSpec> remoteGunSpecs;   // by lower-case vehicle refId prefix
+    struct RemoteGun
+    {
+        std::string aimer, sound;
+        float clock = 0.f;
+        bool sounding = false;
+    };
+    std::map<std::string, RemoteGun> remoteGuns;            // firing now, by lower-case driver name
+
+    void stopGunSound(const MWWorld::Ptr &from, const std::string &sound)
+    {
+        if (!sound.empty() && !from.isEmpty())
+            MWBase::Environment::get().getSoundManager()->stopSound3D(from, sound);
+    }
+
+    void stopChaingun()
+    {
+        if (state.gunFiring)
+        {
+            stopGunSound(MWMechanics::getPlayer(), state.gunSound);
+            if (state.gunReport)
+                chatQueue.push_back("/mmgun 0");
+        }
+        state.gunFiring = false;
+        state.gunHeld = false;
+        state.gunSpin = 0.f;
+    }
+
     float fallFreeTime = 0.f;   // seconds after leaving a vehicle in which any landing does no fall damage
     bool fallFree = false;   // the next landing does no fall damage (left a vehicle in mid-air)
 
@@ -850,6 +1006,9 @@ namespace
         state.tiltLength = state.tiltWidth = state.tiltPitch = state.tiltRoll = 0.f;
         state.hover = state.hoverBob = 0.f;
         state.autoRate = 0.f;
+        state.topSpeed = 0.f;
+        stopChaingun();
+        state.gunRate = 0.f;
         state.armed = true;
         if (state.boostBlend > 0.f)
             if (MWWorld::World *w = getWorldImp())
@@ -1270,6 +1429,77 @@ namespace mwmp
         {
             // mm armed 0|1: 0 keeps this seat's weapons put away so a click does nothing; 1 (default) keeps them readied
             state.armed = number(tokens, 2, 1.f) != 0.f;
+            return true;
+        }
+
+        if (verb == "topspeed")
+        {
+            // mm topspeed <units/s>: the vehicle's ground speed, whatever the driver's own Speed and Athletics
+            // (boost and surge still multiply it). 0 = back to the mm drive multiplier of the driver's run speed
+            state.topSpeed = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 20000.f);
+            return true;
+        }
+
+        if (verb == "chaingun")
+        {
+            // mm chaingun <rounds/s> <dmg min> <dmg max> <range> <spread deg> <loop sound|-> <anim group|-> [report 0|1]
+            // mm chaingun off
+            stopChaingun();
+            state.gunRate = 0.f;
+            if (tokens.size() > 2 && !Misc::StringUtils::ciEqual(tokens[2], "off"))
+            {
+                state.gunRate = osg::clampBetween(number(tokens, 2, 0.f), 0.f, 40.f);
+                state.gunMin = std::max(0.f, number(tokens, 3, 1.f));
+                state.gunMax = std::max(state.gunMin, number(tokens, 4, state.gunMin));
+                state.gunRange = osg::clampBetween(number(tokens, 5, 6000.f), 100.f, 30000.f);
+                state.gunSpread = osg::clampBetween(number(tokens, 6, 1.f), 0.f, 20.f);
+                state.gunSound = tokens.size() > 7 && tokens[7] != "-" ? tokens[7] : std::string();
+                state.gunGroup = tokens.size() > 8 && tokens[8] != "-" ? tokens[8] : std::string();
+                state.gunReport = number(tokens, 9, 0.f) != 0.f;
+            }
+            return true;
+        }
+
+        if (verb == "chaingunfor")
+        {
+            // mm chaingunfor <refId prefix> <rounds/s> <range> <loop sound|-> <x y z muzzle>   |   mm chaingunfor off
+            if (tokens.size() < 4)
+            {
+                remoteGunSpecs.clear();
+                return true;
+            }
+            RemoteGunSpec spec;
+            spec.rate = osg::clampBetween(number(tokens, 3, 10.f), 1.f, 40.f);
+            spec.range = osg::clampBetween(number(tokens, 4, 6000.f), 100.f, 30000.f);
+            spec.sound = tokens.size() > 5 && tokens[5] != "-" ? tokens[5] : std::string();
+            spec.muzzle = osg::Vec3f(number(tokens, 6, 0.f), number(tokens, 7, 0.f), number(tokens, 8, 0.f));
+            remoteGunSpecs[Misc::StringUtils::lowerCase(tokens[2])] = spec;
+            return true;
+        }
+
+        if (verb == "chaingunfire")
+        {
+            // mm chaingunfire 1|0 <driver name>|<aimer name>: that vehicle's chaingun starts or stops firing
+            bool on = number(tokens, 2, 0.f) != 0.f;
+            std::string names = joinFrom(tokens, 3);
+            size_t bar = names.find('|');
+            std::string driver = Misc::StringUtils::lowerCase(bar == std::string::npos ? names : names.substr(0, bar));
+            auto old = remoteGuns.find(driver);
+            if (old != remoteGuns.end())
+            {
+                osg::Vec3f at;
+                float yaw = 0.f;
+                MWWorld::Ptr ptr;
+                if (old->second.sounding && findDrawn(driver, at, yaw, &ptr))
+                    stopGunSound(ptr, old->second.sound);
+                remoteGuns.erase(old);
+            }
+            if (on && !driver.empty())
+            {
+                RemoteGun gun;
+                gun.aimer = bar == std::string::npos ? driver : names.substr(bar + 1);
+                remoteGuns[driver] = gun;
+            }
             return true;
         }
 
@@ -1714,6 +1944,191 @@ namespace mwmp
         return true;
     }
 
+    // One chaingun round: from the muzzle towards the aim point with a little spread. Whatever it reaches first takes
+    // the hit through the game's own attack path (packets, crime and aggro as for any weapon)
+    void fireChaingunRound(const osg::Vec3f &muzzle, const osg::Vec3f &aim)
+    {
+        MWWorld::World *world = getWorldImp();
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (!world || player.isEmpty())
+            return;
+        osg::Vec3f direction = aim - muzzle;
+        if (direction.normalize() < 1.f)
+            return;
+        const float spread = std::tan(osg::DegreesToRadians(state.gunSpread));
+        direction += scatter(spread * 0.5f);
+        direction.normalize();
+        osg::Vec3f end = muzzle + direction * state.gunRange;
+        MWPhysics::RayCastingResult hit = world->getRayCasting()->castRay(muzzle, end, player);
+        MWWorld::Ptr victim = hit.mHit ? hit.mHitObject : MWWorld::Ptr();
+        osg::Vec3f landed = hit.mHit ? hit.mHitPos : end;
+        // another player's vehicle is hit through its enlarged volume (mm hitboxfor), if that is nearer
+        {
+            MWWorld::Ptr volumeTarget;
+            osg::Vec3f volumePoint;
+            float reach = hit.mHit ? (hit.mHitPos - muzzle).length() : state.gunRange;
+            if (CustomClient::findHitVolumeAlong(muzzle, direction, reach, volumeTarget, volumePoint))
+            {
+                victim = volumeTarget;
+                landed = volumePoint;
+            }
+        }
+        drawRound(muzzle, landed, hit.mHit || !victim.isEmpty());
+        if (victim.isEmpty() || victim == player || !victim.getClass().isActor())
+            return;
+        if (victim.getClass().getCreatureStats(victim).isDead())
+            return;
+
+        float damage = state.gunMin + (state.gunMax - state.gunMin) * Misc::Rng::rollClosedProbability();
+        MWWorld::Ptr weapon;
+        if (player.getClass().hasInventoryStore(player))
+        {
+            MWWorld::InventoryStore &inventory = player.getClass().getInventoryStore(player);
+            MWWorld::ContainerStoreIterator slot = inventory.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
+            if (slot != inventory.end() && slot->getTypeName() == typeid(ESM::Weapon).name())
+                weapon = *slot;
+        }
+        mwmp::Attack *attack = MechanicsHelper::getLocalAttack(player);
+        if (attack)
+        {
+            attack->type = mwmp::Attack::RANGED;
+            attack->isHit = true;
+            attack->success = true;
+            attack->attackStrength = 1.f;
+            attack->rangedWeaponId = weapon.isEmpty() ? std::string() : weapon.getCellRef().getRefId();
+            attack->rangedAmmoId.clear();
+            attack->applyWeaponEnchantment = false;
+            attack->applyAmmoEnchantment = false;
+            attack->hitPosition = MechanicsHelper::getPositionFromVector(landed);
+            MechanicsHelper::assignAttackTarget(attack, victim);
+        }
+        victim.getClass().onHit(victim, damage, true, weapon, player, landed, true);
+        if (mwmp::LocalPlayer *local = mwmp::Main::get().getLocalPlayer())
+            local->updateAttackOrCast();   // one attack packet per round that lands
+    }
+
+    void updateChaingun(float dt)
+    {
+        if (state.gunRate <= 0.f || !state.armed)
+            return;
+        MWWorld::World *world = getWorldImp();
+        MWRender::Camera *camera = getCamera();
+        MWWorld::Ptr player = MWMechanics::getPlayer();
+        if (!world || !camera || player.isEmpty())
+            return;
+        const bool want = state.gunHeld && !MWBase::Environment::get().getWindowManager()->isGuiMode();
+        if (!want)
+        {
+            if (state.gunFiring)
+                stopChaingun();
+            return;
+        }
+        if (!state.gunFiring)
+        {
+            state.gunFiring = true;
+            state.gunSpin = 0.f;
+            state.gunClock = 0.f;
+            if (!state.gunSound.empty())
+                MWBase::Environment::get().getSoundManager()->playSound3D(player, state.gunSound, 1.f, 1.f,
+                    MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+            if (state.gunReport)
+                chatQueue.push_back("/mmgun 1");
+        }
+        // the vehicle's own barrels turn for as long as the trigger is held
+        if (state.mode == Mode::Driver && state.animation && !state.gunGroup.empty()
+            && state.animation->hasAnimation(state.gunGroup) && !state.animation->isPlaying(state.gunGroup))
+            playGroup(state.gunGroup, false, 1.f);
+        // a short spin-up before the first round
+        state.gunSpin += dt;
+        if (state.gunSpin < 0.18f)
+            return;
+        state.gunClock += dt;
+        const float period = 1.f / state.gunRate;
+        int rounds = 0;
+        while (state.gunClock >= period && rounds < 4)
+        {
+            state.gunClock -= period;
+            rounds++;
+            // muzzle: the next mm fire point on the vehicle, turned with it
+            osg::Vec3f base = player.getRefData().getPosition().asVec3();
+            float yaw = player.getRefData().getPosition().rot[2];
+            if (state.mode == Mode::Gunner)
+                if (!findDrawn(state.driverName, base, yaw))
+                    findDriver(state.driverName, base, yaw);
+            osg::Vec3f offset(0.f, 0.f, state.height);
+            if (!state.launchOffsets.empty())
+                offset = state.launchOffsets[state.gunBarrel++ % state.launchOffsets.size()];
+            osg::Vec3f muzzle = base + osg::Quat(yaw, osg::Vec3f(0, 0, -1)) * offset;
+            // aim: whatever is under the crosshair
+            osg::Vec3d focal, cameraPos;
+            camera->getPosition(focal, cameraPos);
+            osg::Quat look = osg::Quat(camera->getVehicleLookPitch(), osg::Vec3d(1, 0, 0))
+                * osg::Quat(camera->getVehicleLookYaw(), osg::Vec3d(0, 0, 1));
+            osg::Vec3f forward = look * osg::Vec3f(0, 1, 0);
+            osg::Vec3f from = cameraPos;
+            osg::Vec3f to = from + forward * 20000.f;
+            MWPhysics::RayCastingResult sight = world->getRayCasting()->castRay(from, to, player);
+            osg::Vec3f aim = sight.mHit ? sight.mHitPos : to;
+            if ((aim - muzzle) * forward < 400.f)
+                aim = muzzle + forward * 2000.f;
+            fireChaingunRound(muzzle, aim);
+        }
+        if (state.gunClock > period)
+            state.gunClock = 0.f;
+    }
+
+    // Other players' chainguns: tracers along the aimer's facing and the gun's sound, from their vehicle
+    void updateRemoteGuns(float dt)
+    {
+        MWWorld::World *world = getWorldImp();
+        if (!world)
+            return;
+        for (auto &entry : remoteGuns)
+        {
+            RemoteGun &gun = entry.second;
+            osg::Vec3f driverAt, aimerAt;
+            float driverYaw = 0.f, aimYaw = 0.f;
+            MWWorld::Ptr driverPtr;
+            if (!findDrawn(entry.first, driverAt, driverYaw, &driverPtr))
+                continue;
+            mwmp::DedicatedPlayer *other = mwmp::PlayerList::getPlayer(driverPtr);
+            if (!other || other->creatureRefId.empty())
+                continue;
+            const std::string refId = Misc::StringUtils::lowerCase(other->creatureRefId);
+            const RemoteGunSpec *spec = nullptr;
+            for (const auto &known : remoteGunSpecs)
+                if (refId.compare(0, known.first.size(), known.first) == 0)
+                    spec = &known.second;
+            if (!spec)
+                continue;
+            if (!gun.sounding && !spec->sound.empty())
+            {
+                gun.sound = spec->sound;
+                gun.sounding = true;
+                MWBase::Environment::get().getSoundManager()->playSound3D(driverPtr, gun.sound, 1.f, 1.f,
+                    MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+            }
+            if (!findDrawn(gun.aimer, aimerAt, aimYaw))
+                aimYaw = driverYaw;
+            gun.clock += dt;
+            const float period = 1.f / spec->rate;
+            int rounds = 0;
+            while (gun.clock >= period && rounds < 4)
+            {
+                gun.clock -= period;
+                rounds++;
+                osg::Vec3f muzzle = driverAt + osg::Quat(driverYaw, osg::Vec3f(0, 0, -1)) * spec->muzzle;
+                osg::Vec3f direction = osg::Quat(aimYaw, osg::Vec3f(0, 0, -1)) * osg::Vec3f(0, 1, 0) + scatter(0.02f);
+                direction.normalize();
+                osg::Vec3f end = muzzle + direction * spec->range;
+                MWPhysics::RayCastingResult hit = world->getRayCasting()->castRay(muzzle, end, driverPtr);
+                drawRound(muzzle, hit.mHit ? hit.mHitPos : end, hit.mHit);
+            }
+            if (gun.clock > period)
+                gun.clock = 0.f;
+        }
+    }
+
     void CustomClient::update(float dt)
     {
         // mm pose: keep each posed player's bones turned; the local player's pose ends when they move
@@ -1826,6 +2241,9 @@ namespace mwmp
                 aimYaw = driverYaw;
             turret.callback->mAngle = aimYaw - driverYaw;
         }
+
+        updateStreaks(dt);
+        updateRemoteGuns(dt);
 
         // mm boostfxfor: thruster flames on other players' vehicles
         if (!remoteFlames.empty() && dt > 0.f)
@@ -1963,6 +2381,7 @@ namespace mwmp
 
         MWRender::Camera *camera = getCamera();
         state.autoClock += dt;
+        updateChaingun(dt);
 
         // Boost and surge should feel like something: the chase camera drops back and the view widens, eased
         {
@@ -2139,6 +2558,8 @@ namespace mwmp
         echoQueue.clear();
         chatQueue.clear();
         remoteShotScales.clear();
+        remoteGuns.clear();
+        remoteGunSpecs.clear();
         riders.clear();
         guns.clear();
         gunRecover = 0.f;
@@ -2338,11 +2759,16 @@ namespace mwmp
         return true;
     }
 
+    float CustomClient::getTopSpeed()
+    {
+        return state.mode == Mode::Driver ? state.topSpeed : 0.f;
+    }
+
     float CustomClient::getSpeedMultiplier(bool boosting)
     {
         if (boosting)
             state.boostHeld = 0.f;
-        return state.speed * (boosting ? state.boost : 1.f) * (state.surgeTime > 0.f ? state.surgeSpeed : 1.f);
+        return (state.topSpeed > 0.f ? 1.f : state.speed) * (boosting ? state.boost : 1.f) * (state.surgeTime > 0.f ? state.surgeSpeed : 1.f);
     }
 
     float CustomClient::getRemoteShotScale(const MWWorld::Ptr &shooter)
@@ -2551,6 +2977,12 @@ namespace mwmp
 
     bool CustomClient::filterAttackHeld(bool held)
     {
+        // mm chaingun: the trigger never reaches the weapon (no swing, no reload); the gun fires by itself while held
+        if (state.mode != Mode::None && state.gunRate > 0.f && state.armed)
+        {
+            state.gunHeld = held;
+            return false;
+        }
         if (state.mode == Mode::None || state.autoRate <= 0.f)
             return held;
         if (!held)
