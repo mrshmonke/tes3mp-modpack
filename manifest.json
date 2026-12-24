@@ -1,5 +1,5 @@
 {
-  "version": "20261223-193629",
+  "version": "20261223-193900",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
@@ -108,8 +108,20 @@
       ]
     },
     {
-      "name": "club",
+      "name": "flyergirls",
       "order": 9,
+      "files": [
+        {
+          "name": "pack-1ebfe3ddfe16.zip",
+          "sha256": "6ed414fdbffd2f90e20a5ed493ce2ef2a03e429c1b7310eac6dc2f58d69b3891",
+          "size": 77821,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-1ebfe3ddfe16/pack-1ebfe3ddfe16.zip"
+        }
+      ]
+    },
+    {
+      "name": "club",
+      "order": 10,
       "files": [
         {
           "name": "pack-c2bb94f27619.zip",
@@ -121,7 +133,7 @@
     },
     {
       "name": "pals",
-      "order": 10,
+      "order": 11,
       "files": [
         {
           "name": "pack-e4c2b599cdef.zip",
@@ -133,7 +145,7 @@
     },
     {
       "name": "wilds",
-      "order": 11,
+      "order": 12,
       "files": [
         {
           "name": "pack-049d7fc250ae.zip",
@@ -145,7 +157,7 @@
     },
     {
       "name": "cryptids",
-      "order": 12,
+      "order": 13,
       "files": [
         {
           "name": "pack-28ec755fe17f.zip",
@@ -157,7 +169,7 @@
     },
     {
       "name": "aliens",
-      "order": 13,
+      "order": 14,
       "files": [
         {
           "name": "pack-cfa92fccd7d0.zip",
@@ -169,7 +181,7 @@
     },
     {
       "name": "signs",
-      "order": 14,
+      "order": 15,
       "files": [
         {
           "name": "pack-d206b6b57a61.zip",
@@ -181,7 +193,7 @@
     },
     {
       "name": "vehicles",
-      "order": 15,
+      "order": 16,
       "files": [
         {
           "name": "pack-c22bda9c0185.zip",
@@ -193,7 +205,7 @@
     },
     {
       "name": "robitussin",
-      "order": 16,
+      "order": 17,
       "files": [
         {
           "name": "pack-1038bfb05a22.zip",
@@ -205,7 +217,7 @@
     },
     {
       "name": "wave3",
-      "order": 17,
+      "order": 18,
       "files": [
         {
           "name": "pack-c23aab2f6475.zip",
@@ -217,7 +229,7 @@
     },
     {
       "name": "patch",
-      "order": 18,
+      "order": 19,
       "files": [
         {
           "name": "pack-33d3010b67ca.zip",
