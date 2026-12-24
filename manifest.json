@@ -1,5 +1,5 @@
 {
-  "version": "20261221-011447",
+  "version": "20261223-191003",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
@@ -40,10 +40,10 @@
       "order": 3,
       "files": [
         {
-          "name": "pack-14c4bbdd5a0b.zip",
-          "sha256": "7225f2430e45ad5276783f54f077295c05fd11031deebc45e6ae9e694676b817",
-          "size": 10703858,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-14c4bbdd5a0b/pack-14c4bbdd5a0b.zip"
+          "name": "pack-cc160728d5cc.zip",
+          "sha256": "d01b0cd963ae14c7f4bb48b173efc5205b1525263a5d28e0cdadedeae6c65411",
+          "size": 30105778,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-cc160728d5cc/pack-cc160728d5cc.zip"
         }
       ]
     },
@@ -84,20 +84,44 @@
       ]
     },
     {
-      "name": "pals",
+      "name": "glassdorm",
       "order": 7,
       "files": [
         {
-          "name": "pack-4eff04c0d01e.zip",
-          "sha256": "7b54a237a68fe7a319836f3736aea0628914fe2b6953ee2539fcd108da267789",
-          "size": 8430870,
-          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-4eff04c0d01e/pack-4eff04c0d01e.zip"
+          "name": "pack-15cfdfdd5357.zip",
+          "sha256": "38df31d37d6c89caa3731a12d62fac9634d5099c334c5547faed5743f087dede",
+          "size": 140693,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-15cfdfdd5357/pack-15cfdfdd5357.zip"
+        }
+      ]
+    },
+    {
+      "name": "dormsign",
+      "order": 8,
+      "files": [
+        {
+          "name": "pack-cfc95424ae4c.zip",
+          "sha256": "adeb708254a3aa15e23645d69f63222668c21215215bbd85ae42b5772cc57bfd",
+          "size": 1275490,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-cfc95424ae4c/pack-cfc95424ae4c.zip"
+        }
+      ]
+    },
+    {
+      "name": "pals",
+      "order": 10,
+      "files": [
+        {
+          "name": "pack-e4c2b599cdef.zip",
+          "sha256": "8f2dfc44a8c763ef6095bfcc9dab8a0d247d0f1534da4efc1ca7cd445e7d23cc",
+          "size": 27794988,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-e4c2b599cdef/pack-e4c2b599cdef.zip"
         }
       ]
     },
     {
       "name": "wilds",
-      "order": 8,
+      "order": 11,
       "files": [
         {
           "name": "pack-049d7fc250ae.zip",
@@ -109,7 +133,7 @@
     },
     {
       "name": "cryptids",
-      "order": 9,
+      "order": 12,
       "files": [
         {
           "name": "pack-28ec755fe17f.zip",
@@ -121,7 +145,7 @@
     },
     {
       "name": "aliens",
-      "order": 10,
+      "order": 13,
       "files": [
         {
           "name": "pack-cfa92fccd7d0.zip",
@@ -133,7 +157,7 @@
     },
     {
       "name": "signs",
-      "order": 11,
+      "order": 14,
       "files": [
         {
           "name": "pack-d206b6b57a61.zip",
@@ -144,8 +168,32 @@
       ]
     },
     {
+      "name": "vehicles",
+      "order": 15,
+      "files": [
+        {
+          "name": "pack-e9aa23f099a1.zip",
+          "sha256": "0bbe3e0dc3179601aa79bfee78d82b7db78ced90de3240f61966c8ec748aaa9d",
+          "size": 1422681,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-e9aa23f099a1/pack-e9aa23f099a1.zip"
+        }
+      ]
+    },
+    {
+      "name": "robitussin",
+      "order": 16,
+      "files": [
+        {
+          "name": "pack-1038bfb05a22.zip",
+          "sha256": "f731ea52e6d5922d965d831fef7003b6788773167144c52176d387026729c5e2",
+          "size": 38871,
+          "url": "https://github.com/mrshmonke/tes3mp-modpack/releases/download/pack-1038bfb05a22/pack-1038bfb05a22.zip"
+        }
+      ]
+    },
+    {
       "name": "wave3",
-      "order": 12,
+      "order": 17,
       "files": [
         {
           "name": "pack-c23aab2f6475.zip",
@@ -157,7 +205,7 @@
     },
     {
       "name": "patch",
-      "order": 13,
+      "order": 18,
       "files": [
         {
           "name": "pack-33d3010b67ca.zip",
