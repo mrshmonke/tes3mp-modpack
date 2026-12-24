@@ -760,7 +760,7 @@ def setup():
            "First time you join: make up a character name and a password, and remember the password. "
            "You have 60 seconds. Press Y to chat.")
     info(msg)
-    if not os.environ.get("MM_NO_START") and ask_yes("Play now? (The first start downloads the server's mods, about 315 MB.)", "Play now", "Later"):
+    if not os.environ.get("MM_NO_START") and ask_yes("Play now? (The first start downloads the server's mods, about 330 MB.)", "Play now", "Later"):
         return play()
     return 0
 
@@ -1097,7 +1097,7 @@ def play():
     if HAVE_ZENITY:
         try:
             zp = subprocess.Popen(["zenity", "--progress", "--pulsate", "--no-cancel", "--auto-close", "--title=Morrowind Multiplayer",
-                                   "--text=Checking for mod updates...\n(The first time this downloads about 315 MB.)"],
+                                   "--text=Checking for mod updates...\n(The first time this downloads about 330 MB.)"],
                                   stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         except OSError:
             zp = None

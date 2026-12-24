@@ -299,7 +299,7 @@ if (-not $env:MM_UPDATED -and $PSCommandPath) {
 }
 Write-Host ''
 Write-Host '  Morrowind Multiplayer: checking for mod updates. The game starts by itself after this.' -ForegroundColor Yellow
-Write-Host '  (The first time this downloads about 315 MB. Please wait.)' -ForegroundColor Yellow
+Write-Host '  (The first time this downloads about 330 MB. Please wait.)' -ForegroundColor Yellow
 Write-Host ''
 $ok = $true
 try { Sync-Mods } catch {
