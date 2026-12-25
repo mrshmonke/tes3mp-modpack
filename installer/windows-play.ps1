@@ -240,7 +240,8 @@ function Sync-Mods {
 # The custom client is a separate copy in custom\<build>. The stock tes3mp.exe is never touched. It is only used when
 # the game is started with the "Test Client" shortcut (play.ps1 -Custom) and the mod list names a client build.
 $CustomRoot = Join-Path $Install 'custom'
-$UseCustom = ($args -contains '-Custom') -or ($env:MM_CUSTOM -eq '1')
+# ONE icon: it starts the custom client. -Plain (or MM_CUSTOM=0) starts the plain game. -Custom is still accepted.
+$UseCustom = -not (($args -contains '-Plain') -or ($env:MM_CUSTOM -eq '0'))
 
 function Sync-Client {
     $m = $script:Manifest
@@ -266,21 +267,6 @@ function Sync-Client {
     foreach ($d in (Get-ChildItem -LiteralPath $CustomRoot -Directory)) { if ($keep -notcontains $d.FullName) { Remove-Item -Recurse -Force -LiteralPath $d.FullName -ErrorAction SilentlyContinue } }
     Log "Test client build $build is ready."
     return $dir
-}
-
-function Add-CustomShortcut {
-    try {
-        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrowind Multiplayer (Test Client).lnk'
-        if (Test-Path -LiteralPath $lnk) { return }
-        $sh = New-Object -ComObject WScript.Shell
-        $s = $sh.CreateShortcut($lnk)
-        $s.TargetPath = 'powershell.exe'
-        $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Custom'
-        $s.WorkingDirectory = $Install
-        $ico = Join-Path $Install 'tes3mp.exe'; if (Test-Path -LiteralPath $ico) { $s.IconLocation = $ico }
-        $s.Save()
-        Log 'Added the Test Client shortcut to the desktop.'
-    } catch { Log ('Could not add the Test Client shortcut: ' + $_.Exception.Message) }
 }
 
 # ---- Graphics choice -------------------------------------------------------------------------------------------
@@ -381,7 +367,13 @@ function Select-PlayerName($known) {
             Write-Host '    1) I already have a character'
         }
         Write-Host '    2) I am new: make a new character'
+        Write-Host '    G) Graphics: change how the game looks (pick Fast if it runs slowly)'
         $a = ("" + (Read-Host '  Type 1 or 2 and press Enter')).Trim()
+        if ($a -eq 'g') {
+            try { Show-GraphicsMenu } catch { Write-Host ('  Could not change the graphics: ' + $_.Exception.Message) -ForegroundColor Red }
+            Write-Host ''
+            continue
+        }
         if (-not $a -and $saved) { return $saved }
         if ($a -ne '1' -and $a -ne '2') {
             # typed a name straight away, like the old launcher asked for: treat it as an existing character's name
@@ -438,27 +430,28 @@ function Show-GraphicsMenu {
     if (-not [int]::TryParse(("$a").Trim(), [ref]$n) -or $n -lt 1 -or $n -gt 4) { Write-Host '  Nothing changed.'; return }
     Set-Graphics $names[$n - 1]
     Write-Host ''
-    Write-Host ('  Done: graphics set to ' + $names[$n - 1] + '. It takes effect the next time you start the game.') -ForegroundColor Green
-    Read-Host '  Press Enter to close' | Out-Null
+    Write-Host ('  Done: graphics set to ' + $names[$n - 1] + '.') -ForegroundColor Green
 }
 
-function Add-GraphicsShortcut {
+function Remove-ExtraShortcuts {
+    # older launchers made "Test Client" and "Graphics" icons. One icon is enough: take the extra ones away.
     try {
-        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrowind Multiplayer (Graphics).lnk'
-        if (Test-Path -LiteralPath $lnk) { return }
-        $sh = New-Object -ComObject WScript.Shell
-        $s = $sh.CreateShortcut($lnk)
-        $s.TargetPath = 'powershell.exe'
-        $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Graphics'
-        $s.WorkingDirectory = $Install
-        $ico = Join-Path $Install 'tes3mp.exe'; if (Test-Path -LiteralPath $ico) { $s.IconLocation = $ico }
-        $s.Save()
-        Log 'Added the Graphics shortcut to the desktop.'
-    } catch { Log ('Could not add the Graphics shortcut: ' + $_.Exception.Message) }
+        $folders = @([Environment]::GetFolderPath('Desktop'))
+        $programs = [Environment]::GetFolderPath('Programs')
+        if ($programs) { $folders += (Join-Path $programs 'Morrowind Multiplayer') }
+        foreach ($f in $folders) {
+            if (-not $f) { continue }
+            foreach ($n in @('Morrowind Multiplayer (Test Client).lnk', 'Morrowind Multiplayer (Graphics).lnk')) {
+                $l = Join-Path $f $n
+                if (Test-Path -LiteralPath $l) { Remove-Item -Force -LiteralPath $l -ErrorAction SilentlyContinue; Log ('Removed the extra icon ' + $n) }
+            }
+        }
+    } catch { Log ('Could not tidy the icons: ' + $_.Exception.Message) }
 }
 
 if ($args -contains '-Graphics') {
-    try { Show-GraphicsMenu } catch { Write-Host ('  Could not change the graphics: ' + $_.Exception.Message) -ForegroundColor Red; Read-Host '  Press Enter to close' | Out-Null }
+    try { Show-GraphicsMenu } catch { Write-Host ('  Could not change the graphics: ' + $_.Exception.Message) -ForegroundColor Red }
+    Read-Host '  Press Enter to close' | Out-Null
     exit 0
 }
 
@@ -505,8 +498,7 @@ try {
     if ($name) { try { [IO.File]::WriteAllText($NameFile, $name) } catch { } }
 }
 $exe = Join-Path $Install 'tes3mp.exe'; $workDir = $Install; $customDir = $null
-if ($script:Manifest -and $script:Manifest.client) { Add-CustomShortcut }
-Add-GraphicsShortcut
+Remove-ExtraShortcuts
 if ($UseCustom) {
     try { $customDir = Sync-Client } catch { Log ('Test client: ' + $_.Exception.Message) }
     if ($customDir) {

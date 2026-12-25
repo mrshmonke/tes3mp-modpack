@@ -10,9 +10,9 @@ Client plugins for a private TES3MP server. Players' launchers sync from `manife
 | Windows 10 or 11 | [WINDOWS-GUIDE.md](WINDOWS-GUIDE.md) |
 | Linux (Ubuntu, Kubuntu, Mint and similar) | [LINUX-GUIDE.md](LINUX-GUIDE.md) |
 
-Setup gives you two icons. Play from **Morrowind Multiplayer (Test Client)**: it is the custom build of the game that
-the server's mechs and vehicles need, and it updates itself. **Morrowind Multiplayer** is the plain game, kept as a spare.
-Already installed? There is nothing to redo. More about the two icons: [CUSTOM-CLIENT-GUIDE.md](CUSTOM-CLIENT-GUIDE.md).
+Setup gives you one icon, **Morrowind Multiplayer**. It starts the custom build of the game that the server's mechs and
+vehicles need, and it updates itself. Already installed? There is nothing to redo: extra icons from older versions
+remove themselves the next time you play. More: [CUSTOM-CLIENT-GUIDE.md](CUSTOM-CLIENT-GUIDE.md).
 
 ## Windows in short
 Step-by-step guide with troubleshooting: [WINDOWS-GUIDE.md](WINDOWS-GUIDE.md)
@@ -23,7 +23,7 @@ Step-by-step guide with troubleshooting: [WINDOWS-GUIDE.md](WINDOWS-GUIDE.md)
        [Net.ServicePointManager]::SecurityProtocol='Tls12'; irm https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/installer/windows-setup.ps1 | iex
 
 3. Answer its questions (server password: ask the host; pick your screen). It finds Morrowind, installs TES3MP 0.8.1
-   to `%USERPROFILE%\Games\TES3MP`, and puts the two icons on the desktop.
+   to `%USERPROFILE%\Games\TES3MP`, and puts the Morrowind Multiplayer icon on the desktop.
 
 Retired .exe installer (don't use: antivirus flags it, and it can't get the custom client): https://github.com/mrshmonke/tes3mp-modpack/raw/main/installer/Morrowind-Multiplayer-Setup.zip
 

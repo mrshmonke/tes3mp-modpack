@@ -2,8 +2,8 @@
 
 For a friend joining Big Dawg's server from Linux (Ubuntu, Kubuntu, Mint, Pop and similar). About 5 minutes plus downloads.
 
-> Already installed? You don't need to do anything. Keep playing from **Morrowind Multiplayer (Test Client)** in your
-> apps menu. It updates the game and the mods by itself every time you start it.
+> Already installed? You don't need to do anything. Play from **Morrowind Multiplayer** in your apps menu (the
+> one entry; older extra entries remove themselves). It updates the game and the mods by itself every time you start it.
 
 ## Before you start
 
@@ -23,22 +23,20 @@ start downloads the server's mods (about 330 MB).
 
 ## Play
 
-Open your apps menu. There are two entries:
+Open **Morrowind Multiplayer** from your apps menu. That is the only entry. It starts Big Dawg's custom build of the
+game, with the mechs, vehicles and the other things the plain game can't do. If that build ever fails to start, the
+plain game starts in its place by itself.
 
-- **Morrowind Multiplayer (Test Client)**: use this one. It is Big Dawg's custom build of the game, with the mechs, vehicles
-  and the other things the plain game can't do.
-- **Morrowind Multiplayer**: the plain game. A spare, in case the other one gives you trouble.
-
-Both use the same character. The first time you join, make up a character name and a password and remember the
-password. You have 60 seconds. Press Y to chat.
+The first time you join, make up a character name and a password and remember the password. You have 60 seconds.
+Press Y to chat.
 
 ## If the game runs slowly
 
-Open **Morrowind Multiplayer (Graphics)** from your apps menu, pick **Fast** and start the game again. Fast switches
-off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is kept from then on,
-and you can go back to Medium (what setup chose) the same way.
+Start **Morrowind Multiplayer**. In the first question ("who is playing?") pick **Graphics**, then **Fast**. Fast
+switches off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is kept from then
+on, and you can go back to Medium (what setup chose) the same way.
 
-The entry shows up after you have started the game once. The same thing from a terminal:
+If no question window shows up on your system, the same thing from a terminal:
 
     python3 ~/Games/TES3MP/morrowind-multiplayer.py graphics fast
 

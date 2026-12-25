@@ -527,6 +527,9 @@ GRAPHICS_LABELS = ("Fast: for a slow PC. No fancy lighting, shadows or far view"
                    "High: prettiest. Needs a strong graphics card")
 
 
+GRAPHICS_OPTION = "Graphics: change how the game looks (pick Fast if it runs slowly)"
+
+
 def pick_graphics():
     """a window (zenity, else kdialog, else the terminal) to pick a preset. Returns its name or None."""
     st = load_json(os.path.join(MODS, ".state.json"), {})
@@ -1140,8 +1143,9 @@ def sync():
 
 
 def add_menu_entries(launcher=None, icon=None):
-    """the apps-menu and desktop entries: "Morrowind Multiplayer" (normal game) and "Morrowind Multiplayer (Test Client)"
-    (the custom client, play --custom). Run by setup, and by play so an existing install gets the Test Client entry too."""
+    """ONE apps-menu and desktop entry, "Morrowind Multiplayer": it starts the custom client (the plain game is the
+    fallback if that fails). Run by setup and by play; play also removes the extra entries older launchers made
+    ("Test Client", "Graphics"), because more than one icon confused people. Graphics is an option in the first question."""
     launcher = launcher or os.path.join(INSTALL, "morrowind-multiplayer.py")
     if icon is None:
         icon = os.path.join(INSTALL, "morrowind-multiplayer.png")
@@ -1154,9 +1158,7 @@ def add_menu_entries(launcher=None, icon=None):
     except OSError:
         d = os.path.join(HOME, "Desktop")
     for fname, name, comment, args in (
-            ("morrowind-multiplayer.desktop", "Morrowind Multiplayer", "Join Big Dawg's Vvardenfell", "play"),
-            ("morrowind-multiplayer-test.desktop", "Morrowind Multiplayer (Test Client)", "Join Big Dawg's Vvardenfell with the custom client", "play --custom"),
-            ("morrowind-multiplayer-graphics.desktop", "Morrowind Multiplayer (Graphics)", "Pick how the game looks: Fast for a slow PC", "graphics")):
+            ("morrowind-multiplayer.desktop", "Morrowind Multiplayer", "Join Big Dawg's Vvardenfell", "play"),):
         desktop = ("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\n"
                    "Exec=python3 \"%s\" %s\nIcon=%s\nTerminal=false\nCategories=Game;\n" % (name, comment, launcher, args, icon))
         entry = os.path.join(apps, fname)
@@ -1174,6 +1176,12 @@ def add_menu_entries(launcher=None, icon=None):
                     subprocess.run(["gio", "set", dst, "metadata::trusted", "true"], stderr=subprocess.DEVNULL)
         except OSError:
             pass
+    for extra in ("morrowind-multiplayer-test.desktop", "morrowind-multiplayer-graphics.desktop"):
+        for folder in (apps, d):
+            try:
+                os.remove(os.path.join(folder, extra))
+            except OSError:
+                pass
 
 
 def self_update():
@@ -1253,9 +1261,16 @@ def pick_name(known="fetch"):
             options = ["Play as '%s'" % saved, "I have a different character already", "I'm new: make a new character"]
         else:
             options = ["I already have a character", "I'm new: make a new character"]
+        options.append(GRAPHICS_OPTION)
         pick = choose("Morrowind Multiplayer: who is playing?", options)
         if pick is None:
             return saved                  # closed the question: carry on like before
+        if 0 <= pick < len(options) and options[pick] == GRAPHICS_OPTION:
+            try:
+                set_graphics("")
+            except Exception as e:  # noqa
+                log("Couldn't change the graphics: " + str(e))
+            continue
         if saved and pick == 0:
             return saved
         want_new = options[pick].startswith("I'm new")
@@ -1410,7 +1425,7 @@ def play():
         try:
             custom = sync_custom_client()
             if not custom:
-                log("No test client is published yet; starting the normal one.")
+                log("No custom client is published right now; starting the plain game.")
         except Exception as e:  # noqa
             log("Couldn't get the test client (%s); starting the normal one." % e)
     if os.environ.get("MM_NO_START"):
@@ -1429,7 +1444,8 @@ def play():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    USE_CUSTOM = "--custom" in sys.argv[2:] or os.environ.get("MM_CUSTOM") == "1"
+    # the one icon starts the custom client; --plain (or MM_CUSTOM=0) starts the plain game. --custom is still accepted.
+    USE_CUSTOM = "--plain" not in sys.argv[2:] and os.environ.get("MM_CUSTOM") != "0"
     try:
         if cmd == "play":
             sys.exit(play())

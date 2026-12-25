@@ -276,29 +276,14 @@ foreach ($lnk in $targets) {
     $sc.Description = 'Join the Morrowind multiplayer server'
     $sc.Save()
 }
-# the custom client (the one to play with): same launcher with -Custom. It installs beside the normal game.
-$testTargets = @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrowind Multiplayer (Test Client).lnk'), (Join-Path $sm 'Morrowind Multiplayer (Test Client).lnk'))
-foreach ($lnk in $testTargets) {
-    try {
-        $sc = $shell.CreateShortcut($lnk)
-        $sc.TargetPath = $psExe
-        $sc.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $play + '" -Custom'
-        $sc.WorkingDirectory = $Install
-        $sc.IconLocation = (Join-Path $Install 'tes3mp.exe') + ',0'
-        $sc.Description = 'Join the Morrowind multiplayer server with the custom client'
-        $sc.Save()
-    } catch { }
-}
-Say '  Made two icons on your desktop and in the Start menu:' Green
-Say '    "Morrowind Multiplayer (Test Client)" - play with this one.' Green
-Say '    "Morrowind Multiplayer" - the plain game, a spare in case the other one gives trouble.' Green
+Say '  Made the "Morrowind Multiplayer" icon on your desktop and in the Start menu.' Green
 
 Say ''
 Say '=================================================' Yellow
 Say '   ALL DONE!' Green
 Say '=================================================' Yellow
 Say ''
-Say 'To play: double-click "Morrowind Multiplayer (Test Client)" on your desktop.'
+Say 'To play: double-click "Morrowind Multiplayer" on your desktop.'
 Say 'The first time it downloads the server mods (about 330 MB), then the game starts.'
 Say 'In game: make up a character name and a password (remember it!). You have 60 seconds.'
 Say 'If Windows Firewall asks about tes3mp.exe, click Allow. Press Y to chat.'

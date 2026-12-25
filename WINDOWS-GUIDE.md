@@ -3,7 +3,7 @@
 About 10 minutes plus downloads. You paste one line into Windows, answer three questions, and get a desktop icon that
 plays on the server.
 
-> Already installed? You don't need to do anything. Keep playing from the **Morrowind Multiplayer (Test Client)** icon.
+> Already installed? You don't need to do anything. Play from the **Morrowind Multiplayer** icon (the one icon; older extra icons remove themselves).
 > It updates the game and the mods by itself every time you start it.
 
 ## Before you start
@@ -27,34 +27,28 @@ plays on the server.
    Big Dawg's custom game (about 30 MB), then the game opens.
 
 ## Play
-You get two icons on your desktop (also in the Start menu):
-
-- **Morrowind Multiplayer (Test Client)**: play with this one. It is Big Dawg's custom build of the game, with the mechs,
-  vehicles and the other things the plain game can't do.
-- **Morrowind Multiplayer**: the plain game. A spare, in case the other one gives you trouble.
-
-Both use the same character. Don't start the game from Steam.
+You get one icon on your desktop (also in the Start menu): **Morrowind Multiplayer**. It starts Big Dawg's custom build
+of the game, with the mechs, vehicles and the other things the plain game can't do. If that build ever fails to start,
+the plain game starts in its place by itself. Don't start the game from Steam.
 
 The first time you join, make up a character name and a password, and remember the password. You have 60 seconds.
 Press **Y** to chat.
 
-- If Windows Firewall asks about tes3mp.exe, click **Allow**. It can ask twice, once for each icon.
+- If Windows Firewall asks about tes3mp.exe, click **Allow**. It can ask twice.
 - If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 
 ## If the game runs slowly
 
-Double-click **Morrowind Multiplayer (Graphics)** on your desktop, type 1 for Fast and press Enter, then start the game
-again. Fast switches off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is
-kept, and you can go back to Medium (what setup chose) the same way. The icon shows up after you have started the game
-once.
+Start **Morrowind Multiplayer**. When it asks who is playing, type **G** and press Enter, then **1** for Fast. Fast
+switches off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is kept, and you
+can go back to Medium (what setup chose) the same way.
 
 ## If something goes wrong
 - **"irm is not recognized"**: you're in Command Prompt. Open Windows PowerShell instead.
 - **Red text right away, or "Could not create SSL/TLS secure channel"**: part of the line got cut off. Copy and paste the whole line again.
 - **"Couldn't find Morrowind"**: normal for GOG or disc copies. Pick the folder in the window that opens. Steam copies are usually in `C:\Program Files (x86)\Steam\steamapps\common\Morrowind`.
 - **Warning that your files aren't English or Russian GOTY**: the server will probably refuse you. Use a clean GOTY install.
-- **Only one icon, no (Test Client)**: start the game once from the icon you have and close it. The second icon appears.
-- **The Test Client closes right away**: the plain game starts by itself. Play on that and tell Big Dawg.
+- **The game closes right away**: the plain game starts by itself. Play on that and tell Big Dawg.
 - **Wrong server password**: run the setup line again and type it carefully. Your character is not affected.
 - **Can't connect**: check with Big Dawg that the server is running.
 - **Wrong screen or size**: run the setup line again and pick another screen, or change it in Options > Video.
