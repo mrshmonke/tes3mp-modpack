@@ -11,7 +11,7 @@ What it does:
   * fetches the few system libraries the build needs if your Ubuntu doesn't have them
     (from the Ubuntu 24.04 archive, unpacked next to the game: no sudo, nothing system-wide)
   * finds your Morrowind (Steam, GOG/Heroic/Lutris/Bottles, disc under Wine, other drives, or a folder you pick)
-  * writes ~/.config/openmw/openmw.cfg and settings.cfg (fullscreen at your screen's resolution)
+  * writes its own openmw.cfg and settings.cfg in ~/Games/TES3MP/config/openmw (your own OpenMW's ~/.config/openmw is not touched)
   * asks for the server password once
   * every time you play: syncs the server's mods and server address from the mod list, then starts the game
 
@@ -175,7 +175,13 @@ HOME = os.path.expanduser("~")
 INSTALL = os.path.join(HOME, "Games", "TES3MP")          # parent of the TES3MP/ folder from the tarball
 GAME = os.path.join(INSTALL, "TES3MP")
 MODS = os.path.join(INSTALL, "mods")
-CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "openmw")
+# The game's settings live in the install's own folder, NOT in ~/.config/openmw: that one belongs to the player's own
+# OpenMW (a newer version, often heavily modded), and sharing it broke both. The game is started with XDG_CONFIG_HOME
+# pointing at OWN_CONFIG; see ensure_own_config().
+SYSTEM_CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+OLD_CFG_DIR = os.path.join(SYSTEM_CONFIG, "openmw")
+OWN_CONFIG = os.path.join(INSTALL, "config")
+CFG_DIR = os.path.join(OWN_CONFIG, "openmw")
 STATE = os.path.join(INSTALL, "launcher-state.json")
 NAME_FILE = os.path.join(INSTALL, "player-name.txt")
 SCRIPT_URL = "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/installer/Morrowind-Multiplayer-Setup-Linux.py"
@@ -429,6 +435,87 @@ def graphics_values(preset="medium"):
     return v
 
 
+def link_system_config():
+    """everything else in ~/.config (sound, fonts, ...) is reached through links, so only openmw is separate"""
+    os.makedirs(OWN_CONFIG, exist_ok=True)
+    try:
+        names = os.listdir(SYSTEM_CONFIG)
+    except OSError:
+        return
+    for n in names:
+        dst = os.path.join(OWN_CONFIG, n)
+        if n == "openmw" or os.path.lexists(dst):
+            continue
+        try:
+            os.symlink(os.path.join(SYSTEM_CONFIG, n), dst)
+        except OSError:
+            pass
+
+
+def ensure_own_config():
+    """One time: move this game's settings out of ~/.config/openmw into the install's own folder. ~/.config/openmw is
+    left exactly as it is. If it holds only what this launcher wrote, it is copied over whole. If the player's own
+    OpenMW mods are in it (groundcover lines, other data folders), a clean openmw.cfg and settings.cfg are built."""
+    own = os.path.join(CFG_DIR, "openmw.cfg")
+    if os.path.exists(own):
+        return
+    old = os.path.join(OLD_CFG_DIR, "openmw.cfg")
+    if not os.path.exists(old):
+        return                                             # nothing to move: setup hasn't run
+    os.makedirs(CFG_DIR, exist_ok=True)
+    st = load_json(STATE, {})
+    mods_mark = cfg_path(MODS).rstrip('"')
+    fallbacks, morrowind, foreign = [], [], False
+    for line in open(old, errors="replace").read().splitlines():
+        k = line.split("=", 1)[0].strip().lower()
+        v = line.split("=", 1)[1].strip() if "=" in line else ""
+        if k == "fallback":
+            fallbacks.append(line)
+        elif k == "groundcover":
+            foreign = True
+        elif k == "data" and mods_mark not in line:
+            d = v.strip('"').replace("&&", "&")
+            if find_ci(d, "Morrowind.esm"):
+                morrowind.append(d)
+            else:
+                foreign = True
+    for n in ("input_v3.xml", "tes3mp-client.cfg"):
+        if os.path.exists(os.path.join(OLD_CFG_DIR, n)):
+            shutil.copy2(os.path.join(OLD_CFG_DIR, n), os.path.join(CFG_DIR, n))
+    old_settings = os.path.join(OLD_CFG_DIR, "settings.cfg")
+    if not foreign:
+        if os.path.exists(old_settings):
+            shutil.copy2(old_settings, os.path.join(CFG_DIR, "settings.cfg"))
+        shutil.copy2(old, own)
+        log("Moved the game's settings to " + CFG_DIR)
+        return
+    df = st.get("data") if st.get("data") and os.path.isdir(st.get("data")) else (morrowind[0] if morrowind else None)
+    if not df:
+        raise RuntimeError("Couldn't find your Morrowind folder in the old settings. Run the setup again.")
+    enc = st.get("encoding") or "win1252"
+    # screen and menu size from the old settings, everything else fresh
+    sv = graphics_values(load_json(os.path.join(MODS, ".state.json"), {}).get("graphicsOwn") or "medium")
+    want = {"video": ("resolution x", "resolution y", "fullscreen", "window border", "screen"), "gui": ("scaling factor",)}
+    section = None
+    if os.path.exists(old_settings):
+        for line in open(old_settings, errors="replace").read().splitlines():
+            t = line.strip()
+            if t.startswith("[") and t.endswith("]"):
+                section = t[1:-1].strip()
+            elif section and "=" in t and not t.startswith("#"):
+                k, v = [x.strip() for x in t.split("=", 1)]
+                if k.lower() in want.get(section.lower(), ()):
+                    sv.setdefault("Video" if section.lower() == "video" else "GUI", {})[k.lower()] = v
+    merge_ini(os.path.join(CFG_DIR, "settings.cfg"), sv)
+    with open(own + ".tmp", "w") as f:
+        f.write("\n".join(fallbacks + ["# Morrowind Multiplayer: Morrowind data", "data=" + cfg_path(df)]
+                          + ["fallback-archive=" + a for a in ARCHIVES] + ["content=" + c for c in MASTERS]
+                          + ["encoding=" + enc]) + "\n")
+    os.replace(own + ".tmp", own)
+    log("Your own OpenMW mods were mixed into this game's settings. Gave the game its own clean settings in " + CFG_DIR
+        + " and left " + OLD_CFG_DIR + " alone.")
+
+
 GRAPHICS = ("fast", "low", "medium", "high")
 
 
@@ -474,6 +561,7 @@ def set_graphics(preset):
         print("Pick one of: " + ", ".join(GRAPHICS) + ". For example:  graphics fast")
         print("fast = for a slow PC (no shaders or shadows), low, medium = what setup chose, high = prettiest.")
         return 1
+    ensure_own_config()
     cfg = os.path.join(CFG_DIR, "settings.cfg")
     if os.path.exists(cfg):
         shutil.copy2(cfg, cfg + ".before-graphics")
@@ -924,6 +1012,7 @@ MANIFEST = {}
 
 
 def sync():
+    ensure_own_config()
     m = json.loads(fetch_text(MANIFEST_URL))
     MANIFEST.clear()
     MANIFEST.update(m)
@@ -1200,7 +1289,8 @@ def play():
         ensure_libs()
     except Exception as e:  # noqa
         log("Couldn't check libraries: " + str(e))
-    env = dict(os.environ, LD_LIBRARY_PATH="./lib:./lib-extra")
+    link_system_config()
+    env = dict(os.environ, LD_LIBRARY_PATH="./lib:./lib-extra", XDG_CONFIG_HOME=OWN_CONFIG)
     name = ""
     try:
         name = open(NAME_FILE).read().strip()
