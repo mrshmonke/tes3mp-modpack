@@ -394,8 +394,8 @@ function Select-PlayerName($known) {
                 Write-Host ''
                 Write-Host "  WRONG NAME: there is no character called '$n' on the server." -ForegroundColor Red
                 Write-Host '  Check the spelling and type it again.' -ForegroundColor Red
-                $b = ("" + (Read-Host "  Press Enter to type the name again. (Only if you really want a NEW character called '$n', type NEW and Enter)")).Trim()
-                if ($b -eq 'NEW' -or $b -eq 'new' -or $b -eq 'New') { $wantNew = $true } else { continue }
+                $b = ("" + (Read-Host "  Press Enter to type the name again. (Only if you really want a NEW character called '$n', type NEW and Enter. If the name is right and the character was made in the last few minutes, type USE and Enter)")).Trim()
+                if ($b -match '^new$') { $wantNew = $true } elseif ($b -notmatch '^use$') { continue }
             }
             try {
                 [IO.File]::WriteAllText($NameFile, $n)

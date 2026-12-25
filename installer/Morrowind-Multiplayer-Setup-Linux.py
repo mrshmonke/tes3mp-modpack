@@ -1295,10 +1295,11 @@ def pick_name(known="fetch"):
             if not want_new and not exists(n):
                 hint = "There is no character called '%s' on the server. Check the spelling and try again.\n\n" % n
                 again = choose("WRONG NAME: there is no character called '%s' on the server." % n,
-                               ["Type the name again", "Make a NEW character called '%s'" % n])
+                               ["Type the name again", "Make a NEW character called '%s'" % n,
+                                "The name is right (the character is brand new): use it anyway"])
                 if again == 1:
                     want_new = True
-                else:
+                elif again != 2:
                     continue
             if want_new:
                 info("New character '%s'. The game will ask you to create a password: remember it, "
