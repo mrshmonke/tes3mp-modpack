@@ -281,6 +281,102 @@ function Add-CustomShortcut {
     } catch { Log ('Could not add the Test Client shortcut: ' + $_.Exception.Message) }
 }
 
+# ---- Graphics choice -------------------------------------------------------------------------------------------
+# The "Morrowind Multiplayer (Graphics)" shortcut (play.ps1 -Graphics) lets each player pick how the game looks.
+# Fast is for a slow PC: no shaders, shadows or far view. The choice is written to settings.cfg and kept.
+function Get-GraphicsValues($preset) {
+    $on = 'true'; if ($preset -eq 'fast') { $on = 'false' }
+    $v = [ordered]@{}
+    $v['Shaders'] = [ordered]@{ 'force shaders' = $on; 'force per pixel lighting' = $on; 'auto use object normal maps' = $on; 'auto use object specular maps' = $on; 'auto use terrain normal maps' = $on; 'auto use terrain specular maps' = $on; 'apply lighting to environment maps' = $on; 'radial fog' = $on; 'antialias alpha test' = $on; 'clamp lighting' = 'false' }
+    $v['Terrain'] = [ordered]@{ 'distant terrain' = 'true'; 'object paging' = 'true' }
+    $v['Fog'] = [ordered]@{ 'use distant fog' = 'true' }
+    $v['General'] = [ordered]@{ 'anisotropy' = '16'; 'texture mipmap' = 'linear' }
+    $v['Water'] = [ordered]@{ 'shader' = 'true' }
+    $v['Camera'] = [ordered]@{}
+    $v['Video'] = [ordered]@{}
+    $v['Shadows'] = [ordered]@{}
+    $noShadows = [ordered]@{ 'enable shadows' = 'false'; 'actor shadows' = 'false'; 'player shadows' = 'false'; 'terrain shadows' = 'false'; 'object shadows' = 'false'; 'enable indoor shadows' = 'false' }
+    if ($preset -eq 'fast') {
+        $v['Shaders']['clamp lighting'] = 'true'
+        $v['Camera']['viewing distance'] = '7168'
+        $v['Video']['antialiasing'] = '0'
+        $v['General']['anisotropy'] = '4'
+        $v['Water'] = [ordered]@{ 'shader' = 'false'; 'refraction' = 'false'; 'reflection detail' = '0' }
+        $v['Terrain']['distant terrain'] = 'false'
+        $v['Fog']['use distant fog'] = 'false'
+        $v['Shadows'] = $noShadows
+    } elseif ($preset -eq 'low') {
+        $v['Camera']['viewing distance'] = '7168'
+        $v['Video']['antialiasing'] = '0'
+        $v['Water']['refraction'] = 'false'; $v['Water']['reflection detail'] = '1'
+        $v['Terrain']['distant terrain'] = 'false'
+        $v['Shadows'] = $noShadows
+    } elseif ($preset -eq 'high') {
+        $v['Camera']['viewing distance'] = '24576'
+        $v['Video']['antialiasing'] = '2'; $v['Video']['vsync'] = 'true'
+        $v['Water']['refraction'] = 'true'; $v['Water']['reflection detail'] = '3'
+        $v['Shadows'] = [ordered]@{ 'enable shadows' = 'true'; 'actor shadows' = 'true'; 'player shadows' = 'true'; 'terrain shadows' = 'true'; 'object shadows' = 'true'; 'enable indoor shadows' = 'false'; 'shadow map resolution' = '2048'; 'maximum shadow map distance' = '8192' }
+    } else {
+        $v['Camera']['viewing distance'] = '14336'
+        $v['Video']['antialiasing'] = '2'
+        $v['Water']['refraction'] = 'false'; $v['Water']['reflection detail'] = '2'
+        $v['Shadows'] = [ordered]@{ 'enable shadows' = 'true'; 'actor shadows' = 'true'; 'player shadows' = 'true'; 'terrain shadows' = 'false'; 'object shadows' = 'false'; 'enable indoor shadows' = 'false'; 'shadow map resolution' = '1024'; 'maximum shadow map distance' = '4096' }
+    }
+    return $v
+}
+
+function Set-Graphics($preset) {
+    $set = Join-Path $CfgDir 'settings.cfg'
+    if (-not (Test-Path -LiteralPath $CfgDir)) { New-Item -ItemType Directory -Force -Path $CfgDir | Out-Null }
+    if (Test-Path -LiteralPath $set) { Copy-Item -Force -LiteralPath $set -Destination ($set + '.before-graphics') }
+    $v = Get-GraphicsValues $preset
+    foreach ($section in @($v.Keys)) {
+        if ($v[$section].Count -gt 0) { Set-IniValues $set $section $v[$section] }
+    }
+    try { [IO.File]::WriteAllText((Join-Path $Install 'graphics-choice.txt'), $preset) } catch { }
+    Log "Graphics set to $preset (player's own choice)"
+}
+
+function Show-GraphicsMenu {
+    $names = @('fast', 'low', 'medium', 'high')
+    Write-Host ''
+    Write-Host '  Morrowind Multiplayer: how should the game look?' -ForegroundColor Yellow
+    Write-Host '  Close the game first if it is open.'
+    Write-Host ''
+    Write-Host '    1) Fast    for a slow PC: no fancy lighting, shadows or far view'
+    Write-Host '    2) Low     fancy lighting, no shadows, normal view'
+    Write-Host '    3) Medium  what setup chose: shadows and a longer view'
+    Write-Host '    4) High    prettiest, needs a strong graphics card'
+    Write-Host ''
+    $a = Read-Host '  Type a number and press Enter (or just Enter to change nothing)'
+    $n = 0
+    if (-not [int]::TryParse(("$a").Trim(), [ref]$n) -or $n -lt 1 -or $n -gt 4) { Write-Host '  Nothing changed.'; return }
+    Set-Graphics $names[$n - 1]
+    Write-Host ''
+    Write-Host ('  Done: graphics set to ' + $names[$n - 1] + '. It takes effect the next time you start the game.') -ForegroundColor Green
+    Read-Host '  Press Enter to close' | Out-Null
+}
+
+function Add-GraphicsShortcut {
+    try {
+        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrowind Multiplayer (Graphics).lnk'
+        if (Test-Path -LiteralPath $lnk) { return }
+        $sh = New-Object -ComObject WScript.Shell
+        $s = $sh.CreateShortcut($lnk)
+        $s.TargetPath = 'powershell.exe'
+        $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Graphics'
+        $s.WorkingDirectory = $Install
+        $ico = Join-Path $Install 'tes3mp.exe'; if (Test-Path -LiteralPath $ico) { $s.IconLocation = $ico }
+        $s.Save()
+        Log 'Added the Graphics shortcut to the desktop.'
+    } catch { Log ('Could not add the Graphics shortcut: ' + $_.Exception.Message) }
+}
+
+if ($args -contains '-Graphics') {
+    try { Show-GraphicsMenu } catch { Write-Host ('  Could not change the graphics: ' + $_.Exception.Message) -ForegroundColor Red; Read-Host '  Press Enter to close' | Out-Null }
+    exit 0
+}
+
 $host.UI.RawUI.WindowTitle = 'Morrowind Multiplayer'
 # keep this launcher up to date: if a newer one is online, swap it in and start again (once)
 if (-not $env:MM_UPDATED -and $PSCommandPath) {
@@ -324,6 +420,7 @@ if ($a -and $a.Trim()) { $name = $a.Trim() }
 if ($name) { try { [IO.File]::WriteAllText($NameFile, $name) } catch { } }
 $exe = Join-Path $Install 'tes3mp.exe'; $workDir = $Install; $customDir = $null
 if ($script:Manifest -and $script:Manifest.client) { Add-CustomShortcut }
+Add-GraphicsShortcut
 if ($UseCustom) {
     try { $customDir = Sync-Client } catch { Log ('Test client: ' + $_.Exception.Message) }
     if ($customDir) {

@@ -41,6 +41,13 @@ Press **Y** to chat.
 - If Windows Firewall asks about tes3mp.exe, click **Allow**. It can ask twice, once for each icon.
 - If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 
+## If the game runs slowly
+
+Double-click **Morrowind Multiplayer (Graphics)** on your desktop, type 1 for Fast and press Enter, then start the game
+again. Fast switches off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is
+kept, and you can go back to Medium (what setup chose) the same way. The icon shows up after you have started the game
+once.
+
 ## If something goes wrong
 - **"irm is not recognized"**: you're in Command Prompt. Open Windows PowerShell instead.
 - **Red text right away, or "Could not create SSL/TLS secure channel"**: part of the line got cut off. Copy and paste the whole line again.

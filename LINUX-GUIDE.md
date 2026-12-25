@@ -34,12 +34,13 @@ password. You have 60 seconds. Press Y to chat.
 
 ## If the game runs slowly
 
-Close the game, open a terminal, paste this one line and press Enter, then start the game again:
+Open **Morrowind Multiplayer (Graphics)** from your apps menu, pick **Fast** and start the game again. Fast switches
+off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is kept from then on,
+and you can go back to Medium (what setup chose) the same way.
+
+The entry shows up after you have started the game once. The same thing from a terminal:
 
     python3 ~/Games/TES3MP/morrowind-multiplayer.py graphics fast
-
-That switches off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is kept
-from then on. The other words that work in place of `fast` are `low`, `medium` (what setup chose) and `high`.
 
 ## If something goes wrong
 

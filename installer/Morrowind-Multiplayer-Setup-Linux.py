@@ -432,8 +432,44 @@ def graphics_values(preset="medium"):
 GRAPHICS = ("fast", "low", "medium", "high")
 
 
+GRAPHICS_LABELS = ("Fast: for a slow PC. No fancy lighting, shadows or far view",
+                   "Low: fancy lighting, no shadows, normal view",
+                   "Medium: what setup chose. Shadows and a longer view",
+                   "High: prettiest. Needs a strong graphics card")
+
+
+def pick_graphics():
+    """a window (zenity, else kdialog, else the terminal) to pick a preset. Returns its name or None."""
+    st = load_json(os.path.join(MODS, ".state.json"), {})
+    now = st.get("graphicsOwn") or st.get("graphics") or "medium"
+    default = GRAPHICS.index(now) if now in GRAPHICS else 2
+    msg = "How should the game look? Pick Fast if it runs slowly.\nClose the game first if it is open."
+    if not HAVE_ZENITY and shutil.which("kdialog") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        args = ["kdialog", "--title", "Morrowind Multiplayer", "--radiolist", msg]
+        for i, g in enumerate(GRAPHICS):
+            args += [g, GRAPHICS_LABELS[i], "on" if i == default else "off"]
+        try:
+            r = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        except OSError:
+            return None
+        out = r.stdout.strip()
+        return out if r.returncode == 0 and out in GRAPHICS else None
+    if not HAVE_ZENITY and not TTY:
+        return None
+    i = choose(msg, list(GRAPHICS_LABELS), default)
+    return GRAPHICS[i] if i is not None and 0 <= i < len(GRAPHICS) else None
+
+
 def set_graphics(preset):
-    """the player's own graphics choice: python3 morrowind-multiplayer.py graphics fast|low|medium|high"""
+    """the player's own graphics choice: python3 morrowind-multiplayer.py graphics [fast|low|medium|high]
+    With no word it shows a picker: that is what the "Morrowind Multiplayer (Graphics)" menu entry runs."""
+    if not preset:
+        preset = pick_graphics()
+        if preset is None:
+            return 1
+        shown = True
+    else:
+        shown = False
     if preset not in GRAPHICS:
         print("Pick one of: " + ", ".join(GRAPHICS) + ". For example:  graphics fast")
         print("fast = for a slow PC (no shaders or shadows), low, medium = what setup chose, high = prettiest.")
@@ -449,6 +485,12 @@ def set_graphics(preset):
     save_json(state, st)
     log("Graphics set to " + preset + " (player's own choice)")
     print("Graphics set to " + preset + ". Close the game first if it is open, then start it again.")
+    if shown and not TTY:
+        done = "Graphics set to " + preset + ". It takes effect the next time you start the game."
+        if HAVE_ZENITY:
+            zen("--info", "--width=460", "--text=" + done)
+        elif shutil.which("kdialog"):
+            subprocess.run(["kdialog", "--title", "Morrowind Multiplayer", "--msgbox", done], stderr=subprocess.DEVNULL)
     return 0
 
 
@@ -1022,7 +1064,8 @@ def add_menu_entries(launcher=None, icon=None):
         d = os.path.join(HOME, "Desktop")
     for fname, name, comment, args in (
             ("morrowind-multiplayer.desktop", "Morrowind Multiplayer", "Join Big Dawg's Vvardenfell", "play"),
-            ("morrowind-multiplayer-test.desktop", "Morrowind Multiplayer (Test Client)", "Join Big Dawg's Vvardenfell with the custom client", "play --custom")):
+            ("morrowind-multiplayer-test.desktop", "Morrowind Multiplayer (Test Client)", "Join Big Dawg's Vvardenfell with the custom client", "play --custom"),
+            ("morrowind-multiplayer-graphics.desktop", "Morrowind Multiplayer (Graphics)", "Pick how the game looks: Fast for a slow PC", "graphics")):
         desktop = ("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\n"
                    "Exec=python3 \"%s\" %s\nIcon=%s\nTerminal=false\nCategories=Game;\n" % (name, comment, launcher, args, icon))
         entry = os.path.join(apps, fname)
