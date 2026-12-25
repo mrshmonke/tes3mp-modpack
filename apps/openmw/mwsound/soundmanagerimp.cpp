@@ -976,8 +976,10 @@ namespace MWSound
             }
         }
 
+        // Custom client fix: this loop stepped twice per live track (once in its body and once here), which ran past the
+        // end of the list as soon as a track played outside a video; mm radio is the first such track
         TrackList::iterator trkiter = mActiveTracks.begin();
-        for(;trkiter != mActiveTracks.end();++trkiter)
+        while(trkiter != mActiveTracks.end())
         {
             Stream *sound = trkiter->get();
             if(!mOutput->isStreamPlaying(sound))

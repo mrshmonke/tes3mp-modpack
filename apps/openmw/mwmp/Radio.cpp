@@ -64,6 +64,8 @@ namespace mwmp
     struct RadioStream::State
     {
         std::string url;
+        std::vector<std::string> addresses;   // url, then any spare addresses tried in turn when one fails
+        size_t current = 0;                   // worker thread only
         std::atomic<bool> quit;
         std::atomic<bool> playing;
 
@@ -175,8 +177,8 @@ namespace mwmp
         // one connection: returns when it ends or quit is set; throws with the reason if it could not start
         void listen()
         {
-            say("connecting to " + url);
-            std::string address = resolve(url);
+            say("connecting to " + addresses[current]);
+            std::string address = resolve(addresses[current]);
 
             AVFormatContext *format = avformat_alloc_context();
             if (!format)
@@ -314,6 +316,13 @@ namespace mwmp
                 }
                 catch (std::exception &e)
                 {
+                    self->current = (self->current + 1) % self->addresses.size();
+                    if (!self->quit && self->current != 0)
+                    {
+                        self->say(std::string("failed: ") + e.what() + "; trying the next address");
+                        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                        continue;
+                    }
                     if (!self->quit)
                         self->say(std::string("failed: ") + e.what() + "; trying again in " + std::to_string(RETRY_SECONDS) + " s");
                 }
@@ -326,8 +335,19 @@ namespace mwmp
     RadioStream::RadioStream(const std::string &url)
         : mState(std::make_shared<State>())
     {
+        // "address|spare address|...": the spares are tried in turn when the one before fails
         mState->url = url;
-        if (!isWebAddress(url))
+        size_t at = 0;
+        while (at <= url.size())
+        {
+            size_t end = url.find('|', at);
+            if (end == std::string::npos)
+                end = url.size();
+            if (isWebAddress(url.substr(at, end - at)))
+                mState->addresses.push_back(url.substr(at, end - at));
+            at = end + 1;
+        }
+        if (mState->addresses.empty())
         {
             mState->status = "failed: not an http address: " + url;
             return;

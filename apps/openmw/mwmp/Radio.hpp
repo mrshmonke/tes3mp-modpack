@@ -24,7 +24,7 @@ namespace mwmp
         static const int CHANNELS = 2;
         static const int BYTES_PER_SECOND = SAMPLE_RATE * CHANNELS * 2;
 
-        // starts connecting at once
+        // starts connecting at once; url may be several addresses joined with | (the later ones are spares)
         explicit RadioStream(const std::string &url);
         // tells the worker to stop; it ends by itself and is never waited for
         ~RadioStream();

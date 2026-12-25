@@ -1837,7 +1837,7 @@ namespace mwmp
             return true;
         }
 
-        // mm radio <volume 0..1> <http address>: play an internet radio station (or an .m3u/.pls that names one) as quiet
+        // mm radio <volume 0..1> <http address[|spare address...]>: play an internet radio station (or an .m3u/.pls that names one) as quiet
         // music, in place of the game's own; mm radio volume <0..1>: change how loud; mm radio off: fade it out
         if (verb == "radio")
         {
