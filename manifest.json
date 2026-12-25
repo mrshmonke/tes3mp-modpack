@@ -1,5 +1,5 @@
 {
-  "version": "20261224-215621",
+  "version": "20261224-220321",
   "baseUrl": "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/plugins/",
   "loadOrder": [
     "Uglywear.esp",
