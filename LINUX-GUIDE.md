@@ -32,6 +32,15 @@ Open your apps menu. There are two entries:
 Both use the same character. The first time you join, make up a character name and a password and remember the
 password. You have 60 seconds. Press Y to chat.
 
+## If the game runs slowly
+
+Close the game, open a terminal, paste this one line and press Enter, then start the game again:
+
+    python3 ~/Games/TES3MP/morrowind-multiplayer.py graphics fast
+
+That switches off the fancy lighting, shadows and far view, which is what slows most PCs down. Your choice is kept
+from then on. The other words that work in place of `fast` are `low`, `medium` (what setup chose) and `high`.
+
 ## If something goes wrong
 
 - **It can't find Morrowind**: it lets you pick the folder. Pick the one that contains "Data Files".

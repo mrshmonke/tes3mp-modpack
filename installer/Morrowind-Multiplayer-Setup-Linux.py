@@ -393,13 +393,26 @@ def graphics_values(preset="medium"):
         "Camera": {}, "Video": {}, "Shadows": {},
     }
     v["Shaders"]["clamp lighting"] = "false"
-    v["Shaders"]["lighting method"] = "shaders"
+    if preset != "fast":
+        v["Shaders"]["lighting method"] = "shaders"
     if preset == "high":
         v["Camera"]["viewing distance"] = "24576"
         v["Video"].update({"antialiasing": "2", "vsync": "true"})
         v["Water"].update({"refraction": "true", "reflection detail": "3"})
         v["Shadows"].update({k: "true" for k in ["enable shadows", "actor shadows", "player shadows", "terrain shadows", "object shadows"]})
         v["Shadows"].update({"enable indoor shadows": "false", "shadow map resolution": "2048", "maximum shadow map distance": "8192"})
+    elif preset == "fast":
+        # for a slow PC: the plain game's own rendering. No shaders at all, no shadows, normal view distance.
+        for k in v["Shaders"]:
+            v["Shaders"][k] = "false"
+        v["Shaders"]["clamp lighting"] = "true"
+        v["Camera"]["viewing distance"] = "7168"
+        v["Video"]["antialiasing"] = "0"
+        v["General"]["anisotropy"] = "4"
+        v["Water"].update({"shader": "false", "refraction": "false", "reflection detail": "0"})
+        v["Terrain"]["distant terrain"] = "false"
+        v["Fog"]["use distant fog"] = "false"
+        v["Shadows"].update({k: "false" for k in ["enable shadows", "actor shadows", "player shadows", "terrain shadows", "object shadows", "enable indoor shadows"]})
     elif preset == "low":
         v["Camera"]["viewing distance"] = "7168"
         v["Video"]["antialiasing"] = "0"
@@ -414,6 +427,29 @@ def graphics_values(preset="medium"):
                              "terrain shadows": "false", "object shadows": "false", "enable indoor shadows": "false",
                              "shadow map resolution": "1024", "maximum shadow map distance": "4096"})
     return v
+
+
+GRAPHICS = ("fast", "low", "medium", "high")
+
+
+def set_graphics(preset):
+    """the player's own graphics choice: python3 morrowind-multiplayer.py graphics fast|low|medium|high"""
+    if preset not in GRAPHICS:
+        print("Pick one of: " + ", ".join(GRAPHICS) + ". For example:  graphics fast")
+        print("fast = for a slow PC (no shaders or shadows), low, medium = what setup chose, high = prettiest.")
+        return 1
+    cfg = os.path.join(CFG_DIR, "settings.cfg")
+    if os.path.exists(cfg):
+        shutil.copy2(cfg, cfg + ".before-graphics")
+    os.makedirs(CFG_DIR, exist_ok=True)
+    merge_ini(cfg, graphics_values(preset))
+    state = os.path.join(MODS, ".state.json")
+    st = load_json(state, {})
+    st["graphicsOwn"] = preset
+    save_json(state, st)
+    log("Graphics set to " + preset + " (player's own choice)")
+    print("Graphics set to " + preset + ". Close the game first if it is open, then start it again.")
+    return 0
 
 
 # ---------------------------------------------------------------- finding Morrowind
@@ -934,7 +970,7 @@ def sync():
 
     # graphics preset from the host (only when it changes)
     g = (m.get("graphics") or {}).get("preset")
-    if g:
+    if g and not st.get("graphicsOwn"):    # a player's own choice (the graphics command) is never overridden
         last = st.get("graphics")
         if last is None:
             st["graphics"] = g          # first time: keep what setup chose
@@ -1172,6 +1208,8 @@ if __name__ == "__main__":
         if cmd == "fixlibs":
             ensure_libs()
             sys.exit(0)
+        if cmd == "graphics":
+            sys.exit(set_graphics(sys.argv[2].lower() if len(sys.argv) > 2 else ""))
         if cmd == "sync":
             sync()
             sys.exit(0)
