@@ -184,6 +184,8 @@ OWN_CONFIG = os.path.join(INSTALL, "config")
 CFG_DIR = os.path.join(OWN_CONFIG, "openmw")
 STATE = os.path.join(INSTALL, "launcher-state.json")
 NAME_FILE = os.path.join(INSTALL, "player-name.txt")
+NAMES_URL = "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/names.json"
+MADE_FILE = os.path.join(INSTALL, "new-names.txt")   # characters made from this PC (the server's list can lag a few minutes)
 SCRIPT_URL = "https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/installer/Morrowind-Multiplayer-Setup-Linux.py"
 LOG = os.path.join(INSTALL, "launcher-log.txt")
 UA = {"User-Agent": "TES3MP-Friend-Setup-Linux/1.0"}
@@ -1191,6 +1193,107 @@ def self_update():
         log("Couldn't check for a launcher update: " + str(e))
 
 
+def name_key(name):
+    """what names.json holds for a character name: capital letters and extra spaces don't matter"""
+    return hashlib.sha256(("mm-name:" + " ".join(name.lower().split())).encode("utf-8")).hexdigest()
+
+
+def server_names():
+    """the server's character names as a set of hashes, or None when the list can't be read (then nothing is checked)"""
+    try:
+        doc = json.loads(fetch_text(NAMES_URL))
+        keys = set(k for k in doc.get("sha256", []) if isinstance(k, str))
+        return keys or None
+    except Exception as e:  # noqa
+        log("Couldn't get the server's character list (%s); the name is not checked this time." % e)
+        return None
+
+
+def made_here():
+    try:
+        return set(open(MADE_FILE).read().split())
+    except OSError:
+        return set()
+
+
+def pick_name(known="fetch"):
+    """Ask: new or existing player, and the character name. An existing name is checked against the server's list, so a
+    typo is caught here and not in the game (where it would start a new character). Returns the name ("" = let the
+    game ask), or None when the player closed the launcher on purpose."""
+    saved = ""
+    try:
+        saved = open(NAME_FILE).read().strip()
+    except OSError:
+        pass
+    if known == "fetch":
+        known = server_names()
+    made = made_here()
+
+    def exists(n):
+        return known is None or name_key(n) in known or name_key(n) in made
+
+    def keep(n, new=False):
+        try:
+            with open(NAME_FILE, "w") as f:
+                f.write(n)
+            if new and name_key(n) not in made:
+                with open(MADE_FILE, "a") as f:
+                    f.write(name_key(n) + "\n")
+        except OSError:
+            pass
+        return n
+
+    if not HAVE_ZENITY and not TTY:      # nobody to ask: behave as before
+        return saved
+    if saved and known is not None and not exists(saved):
+        info("The saved character name '%s' is not on the server. Pick again." % saved)
+        saved = ""
+    while True:
+        if saved:
+            options = ["Play as '%s'" % saved, "I have a different character already", "I'm new: make a new character"]
+        else:
+            options = ["I already have a character", "I'm new: make a new character"]
+        pick = choose("Morrowind Multiplayer: who is playing?", options)
+        if pick is None:
+            return saved                  # closed the question: carry on like before
+        if saved and pick == 0:
+            return saved
+        want_new = options[pick].startswith("I'm new")
+        hint = ""
+        while True:
+            if want_new:
+                n = ask_text(hint + "Make up a name for your NEW character:")
+            else:
+                n = ask_text(hint + "Your character's name, exactly as you made it (capital letters don't matter):")
+            n = " ".join((n or "").split())
+            if not n:
+                break                     # back to the first question
+            if want_new and known is not None and exists(n):
+                again = choose("There is already a character called '%s' on the server." % n,
+                               ["Pick another name", "'%s' is mine: play as it" % n])
+                if again == 1:
+                    info("Playing as '%s'. Type your password in the game. If it says the password is wrong, "
+                         "you can type quit as the password to leave." % n)
+                    return keep(n)
+                hint = ""
+                continue
+            if not want_new and not exists(n):
+                hint = "There is no character called '%s' on the server. Check the spelling and try again.\n\n" % n
+                again = choose("WRONG NAME: there is no character called '%s' on the server." % n,
+                               ["Type the name again", "Make a NEW character called '%s'" % n])
+                if again == 1:
+                    want_new = True
+                else:
+                    continue
+            if want_new:
+                info("New character '%s'. The game will ask you to create a password: remember it, "
+                     "you need it every time you play." % n)
+                return keep(n, new=True)
+            info("Playing as '%s'. Type your password in the game. If it says the password is wrong, try again, "
+                 "or type quit as the password to leave." % n)
+            return keep(n)
+
+
 def type_name_later(name):
     """type the remembered character name into the game's name box once its window is up (needs xdotool)"""
     if not name or not shutil.which("xdotool"):
@@ -1291,23 +1394,15 @@ def play():
         log("Couldn't check libraries: " + str(e))
     link_system_config()
     env = dict(os.environ, LD_LIBRARY_PATH="./lib:./lib-extra", XDG_CONFIG_HOME=OWN_CONFIG)
-    name = ""
     try:
-        name = open(NAME_FILE).read().strip()
-    except OSError:
-        pass
-    a = ask_text(("Playing as '%s'. Keep it, or type a different character name:" % name) if name else
-                 "Your character name (it gets typed in for you each time; you still type your password):", default=name)
-    if a and a.strip():
-        name = a.strip()
-    if name:
-        try:
-            with open(NAME_FILE, "w") as f:
-                f.write(name)
-        except OSError:
-            pass
-        if not shutil.which("xdotool"):
-            log("Install xdotool to have your name typed in for you (sudo apt install xdotool).")
+        name = pick_name()
+    except Exception as e:  # noqa
+        log("Couldn't ask for the character name (%s); the game will ask." % e)
+        name = ""
+    if name is None:
+        return 0
+    if name and not shutil.which("xdotool"):
+        log("Install xdotool to have your name typed in for you (sudo apt install xdotool).")
     log("Starting the game...")
     subprocess.Popen(["bash", "./tes3mp-prelaunch", "tes3mp"], cwd=GAME, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
     custom = None

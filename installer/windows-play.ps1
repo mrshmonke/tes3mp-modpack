@@ -14,6 +14,8 @@ $CfgDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Open
 $StateFile = Join-Path $Mods '.state-ps.json'
 $LogFile = Join-Path $Install 'launcher-log.txt'
 $NameFile = Join-Path $Install 'player-name.txt'
+$NamesUrl = 'https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/names.json'
+$MadeFile = Join-Path $Install 'new-names.txt'   # characters made from this PC (the server's list can lag a few minutes)
 $PlayUrl = 'https://raw.githubusercontent.com/mrshmonke/tes3mp-modpack/main/installer/windows-play.ps1'
 $Masters = @('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
 $Bsas = @('Morrowind.bsa', 'Tribunal.bsa', 'Bloodmoon.bsa')
@@ -337,6 +339,89 @@ function Set-Graphics($preset) {
     Log "Graphics set to $preset (player's own choice)"
 }
 
+# ---- who is playing: new or existing player, with the name checked against the server's list (names.json, hashes only)
+function Get-NameKey($name) {
+    # capital letters and extra spaces don't matter
+    $norm = (@(("$name").ToLowerInvariant() -split '\s+') | Where-Object { $_ }) -join ' '
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('mm-name:' + $norm)) } finally { $sha.Dispose() }
+    return ((@($bytes) | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+function Get-ServerNames {
+    # the server's character names as a table of hashes, or nothing when the list can't be read (then nothing is checked)
+    try {
+        $json = (Invoke-WebRequest -UseBasicParsing -Uri ($NamesUrl + '?t=' + [DateTime]::UtcNow.Ticks) -Headers @{ 'Cache-Control' = 'no-cache' }).Content
+        $doc = $json | ConvertFrom-Json
+        $set = @{}
+        foreach ($k in @($doc.sha256)) { if ($k) { $set[[string]$k] = $true } }
+        if ($set.Count -gt 0) { return $set }
+    } catch { Log ('Could not get the character list from the server, so the name is not checked this time: ' + $_.Exception.Message) }
+    return $null
+}
+
+function Select-PlayerName($known) {
+    # Returns the character name to type into the game ('' = let the game ask).
+    $saved = ''
+    try { if (Test-Path -LiteralPath $NameFile) { $saved = ([IO.File]::ReadAllText($NameFile)).Trim() } } catch { }
+    $made = @{}
+    try { if (Test-Path -LiteralPath $MadeFile) { foreach ($l in [IO.File]::ReadAllLines($MadeFile)) { if ($l.Trim()) { $made[$l.Trim()] = $true } } } } catch { }
+    $onServer = { param($n) $k = Get-NameKey $n; return (($null -eq $known) -or $known.ContainsKey($k) -or $made.ContainsKey($k)) }
+    Write-Host ''
+    if ($saved -and ($null -ne $known) -and -not (& $onServer $saved)) {
+        Write-Host "  The saved character name '$saved' is not on the server. Pick again." -ForegroundColor Red
+        $saved = ''
+    }
+    while ($true) {
+        Write-Host '  Who is playing?' -ForegroundColor Yellow
+        if ($saved) {
+            Write-Host "    Enter) Play as '$saved'"
+            Write-Host '    1) I have a different character already'
+        } else {
+            Write-Host '    1) I already have a character'
+        }
+        Write-Host '    2) I am new: make a new character'
+        $a = ("" + (Read-Host '  Type 1 or 2 and press Enter')).Trim()
+        if (-not $a -and $saved) { return $saved }
+        if ($a -ne '1' -and $a -ne '2') {
+            # typed a name straight away, like the old launcher asked for: treat it as an existing character's name
+            if ($a.Length -ge 2) { $typed = $a; $wantNew = $false } else { Write-Host '  Please type 1 or 2.' -ForegroundColor Red; continue }
+        } else { $typed = $null; $wantNew = ($a -eq '2') }
+        while ($true) {
+            if ($typed) { $n = $typed; $typed = $null }
+            elseif ($wantNew) { $n = "" + (Read-Host '  Make up a name for your NEW character (or just Enter to go back)') }
+            else { $n = "" + (Read-Host '  Your character name, exactly as you made it (capital letters do not matter; just Enter to go back)') }
+            $n = (@($n -split '\s+') | Where-Object { $_ }) -join ' '
+            if (-not $n) { break }
+            $there = (& $onServer $n)
+            if ($wantNew -and ($null -ne $known) -and $there) {
+                Write-Host "  There is already a character called '$n' on the server." -ForegroundColor Red
+                $b = ("" + (Read-Host "  If '$n' is yours, type Y and Enter to play as it. Or just press Enter to pick another name")).Trim()
+                if ($b -match '^[yY]') { $wantNew = $false } else { continue }
+            } elseif (-not $wantNew -and -not $there) {
+                Write-Host ''
+                Write-Host "  WRONG NAME: there is no character called '$n' on the server." -ForegroundColor Red
+                Write-Host '  Check the spelling and type it again.' -ForegroundColor Red
+                $b = ("" + (Read-Host "  Press Enter to type the name again. (Only if you really want a NEW character called '$n', type NEW and Enter)")).Trim()
+                if ($b -eq 'NEW' -or $b -eq 'new' -or $b -eq 'New') { $wantNew = $true } else { continue }
+            }
+            try {
+                [IO.File]::WriteAllText($NameFile, $n)
+                if ($wantNew) { $k = Get-NameKey $n; if (-not $made.ContainsKey($k)) { [IO.File]::AppendAllText($MadeFile, $k + "`r`n") } }
+            } catch { }
+            Write-Host ''
+            if ($wantNew) {
+                Write-Host "  New character '$n'. The game will ask you to create a password: remember it, you need it every time." -ForegroundColor Green
+            } else {
+                Write-Host "  Playing as '$n'. Type your password in the game." -ForegroundColor Green
+                Write-Host '  If the game says the password is wrong, try again, or type quit as the password to leave.' -ForegroundColor Green
+            }
+            return $n
+        }
+    }
+}
+# ---- end of who is playing
+
 function Show-GraphicsMenu {
     $names = @('fast', 'low', 'medium', 'high')
     Write-Host ''
@@ -409,15 +494,16 @@ try { Sync-Mods } catch {
 if ($env:MM_NO_START) { exit 0 }
 # the character name: remembered here and typed into the game's name box for you (never the password)
 $name = ''
-try { if (Test-Path -LiteralPath $NameFile) { $name = ([IO.File]::ReadAllText($NameFile)).Trim() } } catch { }
-Write-Host ''
-if ($name) {
-    $a = Read-Host "  Playing as '$name'. Press Enter to keep it, or type a different character name"
-} else {
-    $a = Read-Host '  Your character name (it gets typed in for you each time; you still type your password)'
+try {
+    $name = "" + (Select-PlayerName (Get-ServerNames))
+} catch {
+    # anything unexpected: fall back to the plain question
+    Log ('Could not run the new-or-existing question: ' + $_.Exception.Message)
+    try { if (Test-Path -LiteralPath $NameFile) { $name = ([IO.File]::ReadAllText($NameFile)).Trim() } } catch { }
+    $a = Read-Host "  Your character name (Enter keeps '$name')"
+    if ($a -and $a.Trim()) { $name = $a.Trim() }
+    if ($name) { try { [IO.File]::WriteAllText($NameFile, $name) } catch { } }
 }
-if ($a -and $a.Trim()) { $name = $a.Trim() }
-if ($name) { try { [IO.File]::WriteAllText($NameFile, $name) } catch { } }
 $exe = Join-Path $Install 'tes3mp.exe'; $workDir = $Install; $customDir = $null
 if ($script:Manifest -and $script:Manifest.client) { Add-CustomShortcut }
 Add-GraphicsShortcut
