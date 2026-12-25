@@ -145,7 +145,7 @@ namespace mwmp
     {
     public:
         // The custom client's feature level, answered by "mm hello v<level>" for any level up to this one
-        static const int FEATURE_LEVEL = 4;
+        static const int FEATURE_LEVEL = 5;
 
         // Returns true if the command was one of ours and has been handled
         static bool handleConsoleCommand(const std::string &command);
@@ -166,6 +166,7 @@ namespace mwmp
         static void reset();
 
         static bool isDriving();
+        static bool isRadioPlaying();   // mm radio: a station is audible, so the game's own music stays off
         static bool isInVehicle();
         static bool takeFallProtection(float height, float damage);   // true: this landing does no fall damage
         static bool isVehicleTarget(const MWWorld::Ptr &victim);       // another player's vehicle with a hit volume

@@ -188,6 +188,7 @@ namespace MWSound
         ///< Play a 2D audio track, using a custom decoder
 
         void stopTrack(Stream *stream) override;
+        bool isTrackActive(Stream *stream) override;
         ///< Stop the given audio track from playing
 
         double getTrackTimeDelay(Stream *stream) override;

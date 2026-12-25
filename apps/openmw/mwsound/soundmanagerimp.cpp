@@ -27,6 +27,8 @@
 #include "openal_output.hpp"
 #include "ffmpeg_decoder.hpp"
 
+#include "../mwmp/CustomClient.hpp"
+
 
 namespace MWSound
 {
@@ -251,6 +253,10 @@ namespace MWSound
 
     void SoundManager::startRandomTitle()
     {
+        // Custom client addition: the game's own music stays off while a radio station is playing (mm radio)
+        if (mwmp::CustomClient::isRadioPlaying())
+            return;
+
         const std::vector<std::string> &filelist = mMusicFiles[mCurrentPlaylist];
         auto &tracklist = mMusicToPlay[mCurrentPlaylist];
 
@@ -482,6 +488,13 @@ namespace MWSound
                                                     [] (const StreamPtr& lhs, Stream* rhs) { return lhs.get() < rhs; });
         if(iter != mActiveTracks.end() && iter->get() == stream)
             mActiveTracks.erase(iter);
+    }
+
+    bool SoundManager::isTrackActive(Stream *stream)
+    {
+        TrackList::iterator iter = std::lower_bound(mActiveTracks.begin(), mActiveTracks.end(), stream,
+                                                    [] (const StreamPtr& lhs, Stream* rhs) { return lhs.get() < rhs; });
+        return iter != mActiveTracks.end() && iter->get() == stream;
     }
 
     double SoundManager::getTrackTimeDelay(Stream *stream)

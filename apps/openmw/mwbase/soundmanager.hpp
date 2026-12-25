@@ -123,6 +123,10 @@ namespace MWBase
             virtual void stopTrack(SoundStream *stream) = 0;
             ///< Stop the given audio track from playing
 
+            virtual bool isTrackActive(SoundStream *stream) = 0;
+            ///< Custom client addition: is this handle from playTrack still a live track? (clear() and a finished
+            /// stream both drop tracks, after which the handle must not be used)
+
             virtual double getTrackTimeDelay(SoundStream *stream) = 0;
             ///< Retives the time delay, in seconds, of the audio track (must be a sound
             /// returned by \ref playTrack). Only intended to be called by the track

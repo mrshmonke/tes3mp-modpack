@@ -38,6 +38,9 @@
 #include "../mwbase/world.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/soundmanager.hpp"
+#include "../mwsound/sound.hpp"
+#include "../mwsound/sound_decoder.hpp"
+#include "Radio.hpp"
 #include <components/misc/rng.hpp>
 
 #include "../mwmechanics/actorutil.hpp"
@@ -1174,6 +1177,86 @@ namespace
     std::map<std::string, Gun> guns;   // by lower-case weapon refId
     std::set<std::string> impactAmmo;  // mm impact: lower-case ammo ids whose landing spot is reported
     float shakeStrength = 0.f, shakeTime = 0.f, shakeLeft = 0.f, shakeClock = 0.f;   // mm shake
+    // mm radio: an internet radio station as a quiet music track. The station is one RadioStream (its own thread);
+    // the game's sound output pulls from it through this decoder, which never waits and never ends.
+    struct RadioDecoder final : public MWSound::Sound_Decoder
+    {
+        std::shared_ptr<mwmp::RadioStream> mRadio;
+
+        explicit RadioDecoder(std::shared_ptr<mwmp::RadioStream> radio) : MWSound::Sound_Decoder(nullptr), mRadio(radio) {}
+
+        void open(const std::string &) override {}
+        void close() override {}
+        std::string getName() override { return "radio " + mRadio->getUrl(); }
+        void getInfo(int *samplerate, MWSound::ChannelConfig *chans, MWSound::SampleType *type) override
+        {
+            *samplerate = mwmp::RadioStream::SAMPLE_RATE;
+            *chans = MWSound::ChannelConfig_Stereo;
+            *type = MWSound::SampleType_Int16;
+        }
+        size_t read(char *buffer, size_t bytes) override { return mRadio->read(buffer, bytes); }
+        size_t getSampleOffset() override { return 0; }
+    };
+
+    const float RADIO_FADE = 2.f;                  // seconds from silent to the asked volume and back
+    std::shared_ptr<mwmp::RadioStream> radio;      // the station, while one is wanted or still fading out
+    MWBase::SoundStream *radioTrack = nullptr;     // its track in the sound manager (checked with isTrackActive before use)
+    bool radioWanted = false;
+    float radioVolume = 0.f;                       // asked volume, a share of the player's own Music volume
+    float radioLevel = 0.f;                        // 0..1 fade
+    bool radioHeard = false;
+
+    void dropRadio()
+    {
+        MWBase::SoundManager *sound = MWBase::Environment::get().getSoundManager();
+        if (radioTrack && sound && sound->isTrackActive(radioTrack))
+            sound->stopTrack(radioTrack);
+        radioTrack = nullptr;
+        radio.reset();
+        radioWanted = false;
+        radioLevel = 0.f;
+        radioHeard = false;
+    }
+
+    void updateRadio(float dt)
+    {
+        if (!radio)
+            return;
+        MWBase::SoundManager *sound = MWBase::Environment::get().getSoundManager();
+
+        std::string status = radio->takeStatus();
+        if (!status.empty())
+            LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: radio %s", status.c_str());
+
+        if (radioTrack && !sound->isTrackActive(radioTrack))
+            radioTrack = nullptr;   // the sound manager let it go (a cleared scene)
+        if (!radioTrack && radioWanted)
+        {
+            radioTrack = sound->playTrack(MWSound::DecoderPtr(new RadioDecoder(radio)), MWSound::Type::Music);
+            if (radioTrack)
+                radioTrack->setVolume(0.f);
+        }
+
+        const bool playing = radio->isPlaying();
+        if (playing != radioHeard)
+        {
+            radioHeard = playing;
+            LOG_MESSAGE_SIMPLE(TimedLog::LOG_INFO, "Custom client: radio %s", playing ? "is audible" : "went quiet");
+        }
+
+        // fade in once there is sound, out when switched off; the game's music gives way while the radio is heard
+        const float goal = radioWanted && playing ? 1.f : 0.f;
+        const float step = dt / RADIO_FADE;
+        radioLevel = goal > radioLevel ? std::min(goal, radioLevel + step) : std::max(goal, radioLevel - step);
+        if (radioTrack)
+            radioTrack->setVolume(radioVolume * radioLevel);
+        if (radioWanted && playing && sound->isMusicPlaying())
+            sound->stopMusic();
+
+        if (!radioWanted && radioLevel <= 0.f)
+            dropRadio();
+    }
+
     float drunkTarget = 0.f, drunkNow = 0.f, drunkClock = 0.f;   // mm drunk: 0 sober .. 1 blackout; eased, never a jump
     bool drunkApplied = false;
     float gunRecover = 0.f;            // view kick still to settle back, radians
@@ -1754,6 +1837,28 @@ namespace mwmp
             return true;
         }
 
+        // mm radio <volume 0..1> <http address>: play an internet radio station (or an .m3u/.pls that names one) as quiet
+        // music, in place of the game's own; mm radio volume <0..1>: change how loud; mm radio off: fade it out
+        if (verb == "radio")
+        {
+            const std::string what = tokens.size() > 2 ? Misc::StringUtils::lowerCase(tokens[2]) : "off";
+            if (what == "off")
+                radioWanted = false;
+            else if (what == "volume")
+                radioVolume = osg::clampBetween(number(tokens, 3, 0.25f), 0.f, 1.f);
+            else if (tokens.size() > 3)
+            {
+                radioVolume = osg::clampBetween(number(tokens, 2, 0.25f), 0.f, 1.f);
+                if (!radio || radio->getUrl() != tokens[3])
+                {
+                    dropRadio();
+                    radio = std::make_shared<RadioStream>(tokens[3]);
+                }
+                radioWanted = true;
+            }
+            return true;
+        }
+
         // mm drunk <0..1>: the view sways and rolls, and walking weaves, more the higher it is (0 = sober)
         if (verb == "drunk")
         {
@@ -2129,8 +2234,15 @@ namespace mwmp
         }
     }
 
+    bool CustomClient::isRadioPlaying()
+    {
+        return radio && radioWanted && radio->isPlaying();
+    }
+
     void CustomClient::update(float dt)
     {
+        updateRadio(dt);
+
         // mm pose: keep each posed player's bones turned; the local player's pose ends when they move
         for (auto entry = poses.begin(); entry != poses.end();)
         {
@@ -2554,6 +2666,7 @@ namespace mwmp
         stopCamera();
         cutscene.letterboxTarget = 0.f;
         leaveVehicle();
+        dropRadio();
         extraBarShown = false;   // the HUD itself is already gone when this runs at shutdown
         echoQueue.clear();
         chatQueue.clear();
