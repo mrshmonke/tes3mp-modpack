@@ -1,4 +1,5 @@
 #include "GUIChat.hpp"
+#include "../JournalPlus.hpp"
 
 #include <MyGUI_EditBox.h>
 #include "apps/openmw/mwbase/environment.hpp"
@@ -243,6 +244,27 @@ namespace mwmp
 
     void GUIChat::update(float dt)
     {
+        // Custom client: the chat window steps aside while the better journal is open (it sat on the left page)
+        static bool hiddenForBook = false;
+        if (JournalPlus::isBookOpen())
+        {
+            if (isVisible() && !editState)
+            {
+                setVisible(false);
+                hiddenForBook = true;
+            }
+            return;
+        }
+        else if (hiddenForBook)
+        {
+            hiddenForBook = false;
+            if (windowState != CHAT_DISABLED)
+            {
+                setVisible(true);
+                curTime = 0;
+            }
+        }
+
         if (windowState == CHAT_HIDDENMODE && !editState && isVisible())
         {
             curTime += dt;

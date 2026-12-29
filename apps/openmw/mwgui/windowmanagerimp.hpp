@@ -514,6 +514,10 @@ namespace MWGui
     StatsWindow *mStatsWindow;
     MessageBoxManager *mMessageBoxManager;
     Console *mConsole;
+    // (custom client) the two journal books, and where small per-character files go
+    WindowBase* mJournalStock = nullptr;
+    WindowBase* mJournalPlus = nullptr;
+    std::string mUserDataPath;
     DialogueWindow *mDialogueWindow;
     DragAndDrop* mDragAndDrop;
     InventoryWindow *mInventoryWindow;

@@ -1,4 +1,5 @@
 #include "CustomClient.hpp"
+#include "JournalPlus.hpp"
 
 #include <components/misc/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -1859,6 +1860,19 @@ namespace mwmp
             return true;
         }
 
+        // mm journal on|off|clear|q ...|s ...|drop <id>: the better journal book and what the server tells it
+        // (JournalPlus.hpp). The text after the sub-verb is taken whole, so names and text keep their spaces.
+        if (verb == "journal")
+        {
+            const std::string what = tokens.size() > 2 ? Misc::StringUtils::lowerCase(tokens[2]) : "";
+            std::string rest;
+            std::string::size_type at = command.find(tokens.size() > 2 ? tokens[2] : std::string("journal"), command.find("journal") + 7);
+            if (tokens.size() > 2 && at != std::string::npos)
+                rest = command.substr(at + tokens[2].size());
+            JournalPlus::handle(what, rest);
+            return true;
+        }
+
         // mm drunk <0..1>: the view sways and rolls, and walking weaves, more the higher it is (0 = sober)
         if (verb == "drunk")
         {
@@ -2666,6 +2680,7 @@ namespace mwmp
         stopCamera();
         cutscene.letterboxTarget = 0.f;
         leaveVehicle();
+        JournalPlus::reset();
         dropRadio();
         extraBarShown = false;   // the HUD itself is already gone when this runs at shutdown
         echoQueue.clear();

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The better journal (custom client, apps/openmw/mwgui/journalplus.cpp). Drawn on the JournalPlus layer, which is
+     1100 x 620 units stretched to the screen, so the same book art gives pages of 374 x 499 units: about two and a half
+     times the room of the stock journal's pages at nearly the same text size. -->
+<MyGUI type="Layout">
+
+  <Widget type="Window" skin="" layer="JournalPlus" align="Left|Top" position="0 0 1100 610" name="_Main">
+    <Widget type="ImageBox" skin="ImageBox" position="0 0 1100 608" align="Left|Top" name="JImage">
+      <Property key="ImageTexture" value="textures\tx_menubook.dds"/>
+
+      <!-- left page, quest index view -->
+      <Widget type="BookPage" skin="MW_BookPage" position="156 32 374 22" name="TabsStrip"/>
+
+      <Widget type="TextBox" skin="NormalText" position="158 58 370 22" name="SearchHint">
+        <Property key="FontName" value="Journalbook Magic Cards"/>
+        <Property key="TextColour" value="0.45 0.36 0.22"/>
+        <Property key="TextAlign" value="Left VCenter"/>
+        <Property key="NeedMouse" value="false"/>
+      </Widget>
+      <Widget type="EditBox" skin="MW_JournalEdit" position="156 58 374 22" name="SearchEdit">
+        <Property key="MaxTextLength" value="40"/>
+      </Widget>
+      <Widget type="ImageBox" skin="ImageBox" position="156 81 374 1" name="SearchLine">
+        <Property key="ImageTexture" value="black"/>
+        <Property key="Alpha" value="0.55"/>
+        <Property key="NeedMouse" value="false"/>
+      </Widget>
+
+      <Widget type="BookPage" skin="MW_BookPage" position="156 90 374 414" name="IndexPage"/>
+      <Widget type="BookPage" skin="MW_BookPage" position="156 510 374 22" name="OptionsStrip"/>
+
+      <!-- left page, bottom: which view, and turning the index -->
+      <Widget type="BookPage" skin="MW_BookPage" position="156 552 220 22" name="ViewsStrip"/>
+      <Widget type="BookPage" skin="MW_BookPage" position="390 552 140 22" name="IndexNavStrip"/>
+
+      <!-- text pages: the left one only in the diary view -->
+      <Widget type="BookPage" skin="MW_BookPage" position="156 34 374 499" name="LeftBookPage"/>
+      <Widget type="BookPage" skin="MW_BookPage" position="577 34 374 499" name="RightBookPage"/>
+
+      <!-- right page, bottom -->
+      <Widget type="ImageButton" skin="ImageBox" position="590 546 48 32" name="PrevPageBTN">
+        <Property key="ImageHighlighted" value="textures\tx_menubook_prev_over.dds"/>
+        <Property key="ImageNormal" value="textures\tx_menubook_prev_idle.dds"/>
+        <Property key="ImagePushed" value="textures\tx_menubook_prev_pressed.dds"/>
+      </Widget>
+      <Widget type="TextBox" skin="NormalText" position="646 552 120 20" name="PageNum">
+        <Property key="FontName" value="Journalbook Magic Cards"/>
+        <Property key="TextColour" value="0 0 0"/>
+        <Property key="TextAlign" value="Center"/>
+        <Property key="NeedMouse" value="false"/>
+      </Widget>
+      <Widget type="ImageButton" skin="ImageBox" position="774 546 48 32" name="NextPageBTN">
+        <Property key="ImageHighlighted" value="textures\tx_menubook_next_over.dds"/>
+        <Property key="ImageNormal" value="textures\tx_menubook_next_idle.dds"/>
+        <Property key="ImagePushed" value="textures\tx_menubook_next_pressed.dds"/>
+      </Widget>
+      <Widget type="ImageButton" skin="ImageBox" position="880 546 48 32" name="CloseBTN">
+        <Property key="ImageHighlighted" value="textures\tx_menubook_close_over.dds"/>
+        <Property key="ImageNormal" value="textures\tx_menubook_close_idle.dds"/>
+        <Property key="ImagePushed" value="textures\tx_menubook_close_pressed.dds"/>
+      </Widget>
+      <Widget type="ImageButton" skin="ImageBox" position="864 546 64 32" name="JournalBTN">
+        <Property key="ImageHighlighted" value="textures\tx_menubook_journal_over.dds"/>
+        <Property key="ImageNormal" value="textures\tx_menubook_journal_idle.dds"/>
+        <Property key="ImagePushed" value="textures\tx_menubook_journal_pressed.dds"/>
+      </Widget>
+    </Widget>
+  </Widget>
+</MyGUI>

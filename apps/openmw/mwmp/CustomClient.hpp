@@ -115,6 +115,9 @@
                                                             blue, yellow, purple or white. The enemy health bar and the
                                                             weapon/spell name move up one row while it shows
       mm bar off                                            hide it
+      mm journal on|off                                     (feature level 6) the better journal book in place of the stock
+                                                            one: quest index, shared quests, who started what. The server
+                                                            fills it in with mm journal q / s / drop / clear: JournalPlus.hpp
       mm off                                                leave vehicle mode
       mm cam <seconds> <x y z tx ty tz> [...]               scripted camera through keys (position, look-at),
                                                             eased, holding the last key until "mm cam off"
@@ -145,7 +148,7 @@ namespace mwmp
     {
     public:
         // The custom client's feature level, answered by "mm hello v<level>" for any level up to this one
-        static const int FEATURE_LEVEL = 5;
+        static const int FEATURE_LEVEL = 6;
 
         // Returns true if the command was one of ours and has been handled
         static bool handleConsoleCommand(const std::string &command);

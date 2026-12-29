@@ -10,6 +10,9 @@
     <Layer name="JournalBooks" type="ScalingLayer" pick="true">
         <Property key="Size" value="600 520"/>
     </Layer>
+    <Layer name="JournalPlus" type="ScalingLayer" pick="true">
+        <Property key="Size" value="1100 620"/>
+    </Layer>
     <Layer name="Windows" overlapped="true" pick="true"/>
     <Layer name="Debug" overlapped="true" pick="true"/>
     <Layer name="Popup" overlapped="true" pick="true"/>

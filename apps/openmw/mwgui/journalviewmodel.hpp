@@ -2,6 +2,7 @@
 #define MWGUI_JOURNALVIEWMODEL_HPP
 
 #include <string>
+#include <vector>
 #include <memory>
 #include <functional>
 #include <stdint.h>
@@ -78,6 +79,22 @@ namespace MWGui
         /// walks over the journal entries related to all quests with the given name
         /// If \a questName is empty, simply visits all journal entries
         virtual void visitJournalEntries (const std::string& questName, std::function <void (JournalEntry const &)> visitor) const = 0;
+
+        /// One quest log as the quest list shows it (several quest ids can share one name)
+        struct QuestInfo
+        {
+            std::string mName;
+            bool mFinished = false;
+            int mEntries = 0;                    ///< journal entries written for it so far
+            int mLatest = -1;                    ///< position of its newest entry in the whole journal (-1 = none)
+            std::vector<std::string> mTopics;    ///< the quest ids (journal topic ids) behind this name
+        };
+
+        /// (custom client) walks every named quest once
+        virtual void visitQuestInfos (std::function <void (const QuestInfo&)> visitor) const = 0;
+
+        /// (custom client) like visitJournalEntries for one quest, newest entry first
+        virtual void visitJournalEntriesNewestFirst (const std::string& questName, std::function <void (JournalEntry const &)> visitor) const = 0;
 
         /// provides the name of the topic specified by its id
         virtual void visitTopicName (TopicId topicId, std::function <void (Utf8Span)> visitor) const = 0;

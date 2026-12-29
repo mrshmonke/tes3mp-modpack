@@ -155,7 +155,7 @@ MWGui::BookTypesetter::Utf8Span to_utf8_span (char const * text)
 typedef TypesetBook::Ptr book;
 
 JournalBooks::JournalBooks (JournalViewModel::Ptr model, ToUTF8::FromType encoding) :
-    mModel (model), mEncoding(encoding), mIndexPagesCount(0)
+    mModel (model), mEncoding(encoding), mIndexPagesCount(0), mPageWidth(240), mPageHeight(320)
 {
 }
 
@@ -312,7 +312,58 @@ BookTypesetter::Ptr JournalBooks::createCyrillicJournalIndex ()
 BookTypesetter::Ptr JournalBooks::createTypesetter ()
 {
     //TODO: determine page size from layout...
-    return BookTypesetter::create (240, 320);
+    return BookTypesetter::create (mPageWidth, mPageHeight);
+}
+
+void JournalBooks::setPageSize (int width, int height)
+{
+    mPageWidth = width;
+    mPageHeight = height;
+}
+
+book JournalBooks::createQuestBookNewestFirst (const std::string& questName, const std::vector<std::string>& notes)
+{
+    BookTypesetter::Ptr typesetter = createTypesetter ();
+
+    BookTypesetter::Style* header = typesetter->createStyle ("", MyGUI::Colour (0.60f, 0.00f, 0.00f));
+    BookTypesetter::Style* body   = typesetter->createStyle ("", MyGUI::Colour::Black);
+    BookTypesetter::Style* note   = typesetter->createStyle ("", MyGUI::Colour (0.36f, 0.26f, 0.14f));
+
+    typesetter->write (header, to_utf8_span (questName.c_str()));
+    typesetter->lineBreak ();
+    for (const std::string& line : notes)
+    {
+        typesetter->write (note, to_utf8_span (line.c_str()));
+        typesetter->lineBreak ();
+    }
+    typesetter->sectionBreak (10);
+
+    mModel->visitJournalEntriesNewestFirst (questName, AddJournalEntry (typesetter, body, header, true));
+
+    return typesetter->complete ();
+}
+
+book JournalBooks::createTextBook (const std::string& title, const std::vector<std::string>& notes, const std::string& text)
+{
+    BookTypesetter::Ptr typesetter = createTypesetter ();
+
+    BookTypesetter::Style* header = typesetter->createStyle ("", MyGUI::Colour (0.60f, 0.00f, 0.00f));
+    BookTypesetter::Style* body   = typesetter->createStyle ("", MyGUI::Colour::Black);
+    BookTypesetter::Style* note   = typesetter->createStyle ("", MyGUI::Colour (0.36f, 0.26f, 0.14f));
+
+    typesetter->write (header, to_utf8_span (title.c_str()));
+    typesetter->lineBreak ();
+    for (const std::string& line : notes)
+    {
+        typesetter->write (note, to_utf8_span (line.c_str()));
+        typesetter->lineBreak ();
+    }
+    typesetter->sectionBreak (10);
+
+    // newline characters in the text break lines by themselves
+    typesetter->write (body, to_utf8_span (text.c_str()));
+
+    return typesetter->complete ();
 }
 
 }

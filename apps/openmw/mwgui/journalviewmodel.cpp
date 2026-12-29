@@ -1,6 +1,8 @@
 #include "journalviewmodel.hpp"
 
 #include <map>
+#include <vector>
+#include <algorithm>
 #include <sstream>
 
 #include <MyGUI_LanguageManager.h>
@@ -298,6 +300,84 @@ struct JournalViewModelImpl : JournalViewModel
             for(MWBase::Journal::TEntryIter i = journal->begin(); i != journal->end (); ++i)
                 visitor (JournalEntryImpl <MWBase::Journal::TEntryIter> (this, i));
         }
+    }
+
+    void visitQuestInfos (std::function <void (const QuestInfo&)> visitor) const override
+    {
+        MWBase::Journal * journal = MWBase::Environment::get().getJournal();
+
+        // where each quest id's newest entry sits in the journal, and how many entries it has
+        std::map<std::string, std::pair<int, int> > perTopic;
+        int position = 0;
+        for (MWBase::Journal::TEntryIter i = journal->begin(); i != journal->end(); ++i, ++position)
+        {
+            std::pair<int, int>& slot = perTopic[Misc::StringUtils::lowerCase(i->mTopic)];
+            slot.first = position;
+            ++slot.second;
+        }
+
+        std::vector<QuestInfo> infos;
+        std::map<std::string, size_t> byName;
+        for (MWBase::Journal::TQuestIter i = journal->questBegin(); i != journal->questEnd(); ++i)
+        {
+            const MWDialogue::Quest& quest = i->second;
+            const std::string name = quest.getName();
+            if (name.empty())
+                continue;
+
+            auto found = byName.find(name);
+            if (found == byName.end())
+            {
+                found = byName.insert(std::make_pair(name, infos.size())).first;
+                infos.emplace_back();
+                infos.back().mName = name;
+            }
+            QuestInfo& info = infos[found->second];
+            const std::string topic = Misc::StringUtils::lowerCase(i->first);
+            info.mTopics.push_back(topic);
+            if (quest.isFinished())
+                info.mFinished = true;
+            auto stats = perTopic.find(topic);
+            if (stats != perTopic.end())
+            {
+                info.mEntries += stats->second.second;
+                info.mLatest = std::max(info.mLatest, stats->second.first);
+            }
+        }
+
+        for (const QuestInfo& info : infos)
+            visitor (info);
+    }
+
+    void visitJournalEntriesNewestFirst (const std::string& questName, std::function <void (JournalEntry const &)> visitor) const override
+    {
+        MWBase::Journal * journal = MWBase::Environment::get().getJournal();
+
+        std::vector<MWDialogue::Quest const*> quests;
+        for (MWBase::Journal::TQuestIter questIt = journal->questBegin(); questIt != journal->questEnd(); ++questIt)
+        {
+            if (Misc::StringUtils::ciEqual(questIt->second.getName(), questName))
+                quests.push_back(&questIt->second);
+        }
+
+        std::vector<MWBase::Journal::TEntryIter> found;
+        for (MWBase::Journal::TEntryIter i = journal->begin(); i != journal->end (); ++i)
+        {
+            bool ours = false;
+            for (MWDialogue::Quest const* quest : quests)
+            {
+                for (MWDialogue::Topic::TEntryIter j = quest->begin (); j != quest->end () && !ours; ++j)
+                {
+                    if (i->mInfoId == j->mInfoId)
+                        ours = true;
+                }
+            }
+            if (ours)
+                found.push_back(i);
+        }
+
+        for (auto it = found.rbegin(); it != found.rend(); ++it)
+            visitor (JournalEntryImpl <MWBase::Journal::TEntryIter> (this, *it));
     }
 
     void visitTopicName (TopicId topicId, std::function <void (Utf8Span)> visitor) const override

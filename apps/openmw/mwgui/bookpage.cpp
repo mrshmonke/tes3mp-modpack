@@ -444,7 +444,9 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
             else
             {
                 // The section won't completely fit on the current page. Finish the current page and start a new one.
-                mBook->mPages.push_back (Page (curPageStart, curPageStop));
+                // (custom client: not when the current page is still empty, which left a blank page in front)
+                if (curPageStart != curPageStop)
+                    mBook->mPages.push_back (Page (curPageStart, curPageStop));
 
                 curPageStart = i->mRect.top;
                 curPageStop = i->mRect.bottom;

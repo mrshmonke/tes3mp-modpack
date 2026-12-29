@@ -8,6 +8,14 @@
             <BasisSkin type="EditText" offset="0 0 10 10" align="Stretch"/>
     </Resource>
 
+    <!-- the better journal's "find a quest" line: book font, black, no box -->
+    <Resource type="ResourceSkin" name="MW_JournalEdit" size="512 20">
+            <Property key="FontName" value="Journalbook Magic Cards"/>
+            <Property key="TextAlign" value="Left VCenter"/>
+            <Property key="TextColour" value="0 0 0"/>
+            <Child type="TextBox" skin="MW_BookClient" offset="2 0 508 20" align="Stretch" name="Client"/>
+    </Resource>
+
     <Resource type="ResourceSkin" name="MW_BookPage" size="0 0 50 50">
             <BasisSkin type="PageDisplay"/>
     </Resource>

@@ -83,6 +83,8 @@
 
 #include "console.hpp"
 #include "journalwindow.hpp"
+#include "journalplus.hpp"
+#include "../mwmp/JournalPlus.hpp"
 #include "journalviewmodel.hpp"
 #include "charactercreation.hpp"
 #include "dialogue.hpp"
@@ -211,6 +213,7 @@ namespace MWGui
 
         // Load fonts
         mFontLoader.reset(new Gui::FontLoader(encoding, resourceSystem->getVFS(), userDataPath, mScalingFactor));
+        mUserDataPath = userDataPath;
         mFontLoader->loadBitmapFonts(exportFonts);
 
         //Register own widgets with MyGUI
@@ -346,6 +349,10 @@ namespace MWGui
         JournalWindow* journal = JournalWindow::create(JournalViewModel::create (), questList, mEncoding);
         mWindows.push_back(journal);
         mGuiModeStates[GM_Journal] = GuiModeState(journal);
+        // (custom client) the better journal, opened in place of the stock one while the server has it switched on
+        mJournalStock = journal;
+        mJournalPlus = JournalPlusWindow::create(JournalViewModel::create (), mEncoding, mUserDataPath);
+        mWindows.push_back(mJournalPlus);
         mGuiModeStates[GM_Journal].mCloseSound = "book close";
         mGuiModeStates[GM_Journal].mOpenSound = "book open";
 
@@ -1249,6 +1256,13 @@ namespace MWGui
     {
         if (mode==GM_Inventory && mAllowed==GW_None)
             return;
+
+        // (custom client) which journal book opens: decided each time it is opened
+        if (mode == GM_Journal && mJournalPlus && std::find(mGuiModes.begin(), mGuiModes.end(), GM_Journal) == mGuiModes.end())
+        {
+            mGuiModeStates[GM_Journal].mWindows.clear();
+            mGuiModeStates[GM_Journal].mWindows.push_back(mwmp::JournalPlus::isEnabled() ? mJournalPlus : mJournalStock);
+        }
 
         if (mGuiModes.empty() || mGuiModes.back() != mode)
         {
