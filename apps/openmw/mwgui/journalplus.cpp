@@ -153,6 +153,7 @@ namespace
 
         Book mIndexBook;
         size_t mIndexPage = 0;
+        std::set<std::string> mStickyNew;   // keys of the rows that were new when the book was opened
 
         Book mRightBook;                 // quests and topics views: the right page
         size_t mRightPage = 0;
@@ -361,7 +362,11 @@ namespace
                 }
                 else
                     row.mNew = seen == mSeen.end() || seen->second != row.mStamp;
-                row.mNewWhenOpened = row.mNew;
+                // what was new when the book opened stays under "New" until it is closed or the tab changes, also
+                // when the list is gathered again (the server's notes arrive a moment after opening)
+                if (row.mNew)
+                    mStickyNew.insert (row.mKey);
+                row.mNewWhenOpened = row.mNew || mStickyNew.count (row.mKey) > 0;
             }
             if (mSeenFirstTime || changed)
             {
@@ -858,6 +863,7 @@ namespace
             mView = View_Quests;
             mTab = Tab_Active;
             mStarterFilter.clear();
+            mStickyNew.clear();
 
             loadSeen();
             get<MyGUI::EditBox> (SearchEdit)->setCaption ("");
@@ -936,6 +942,7 @@ namespace
             if (id >= Link_Tab && id < Link_Tab + Tab_Count)
             {
                 mTab = Tab (id - Link_Tab);
+                mStickyNew.clear();
                 for (Row& row : mRows)
                     row.mNewWhenOpened = row.mNew;
                 refresh (true);
