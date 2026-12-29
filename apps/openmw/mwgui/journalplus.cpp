@@ -117,7 +117,7 @@ namespace
         std::string mName;
         bool mFinished = false;
         int mLatest = -1;            // how recent its newest entry is (bigger = newer)
-        int mStamp = 0;              // changes when the quest does (entry count, or a hash of a server quest's text)
+        int mStamp = 0;              // changes when the quest does (entry count, or a hash of a server quest's step line)
         std::string mStarter;
         std::string mShared;
         std::string mText;           // server quests: what to do now
@@ -337,7 +337,12 @@ namespace
                 row.mName = quest.name;
                 row.mFinished = quest.finished;
                 row.mLatest = quest.finished ? -1 : latest--;
-                row.mStamp = static_cast<int> (std::hash<std::string>() (quest.text + (quest.finished ? "|f" : "|a")) % 1000000) + 1;
+                // "new" when the step changes or it finishes, not each time a counter or a clock below the step line ticks
+                const std::string step = quest.text.substr (0, quest.text.find ('\n')) + (quest.finished ? "|f" : "|a");
+                unsigned int hash = 2166136261u;
+                for (unsigned char c : step)
+                    hash = (hash ^ c) * 16777619u;
+                row.mStamp = static_cast<int> (hash % 1000000) + 1;
                 row.mStarter = quest.starter;
                 row.mShared = quest.shared;
                 row.mText = quest.text;

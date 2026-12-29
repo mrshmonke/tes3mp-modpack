@@ -16,6 +16,11 @@
                                         a server quest (one the game's own journal knows nothing about): a = active,
                                         f = finished; text = what to do now, "^" starts a new line
       mm journal drop <id>              that server quest is gone
+      mm journal begin ... end          everything between is a whole new set (as after clear), swapped in at once
+                                        at "end" so the open book never shows half of it
+
+    Each time the book opens (at most every 3 seconds, and only after "mm journal on") the client sends the chat
+    command /mmjournal, the server's cue to send the set again if it changed.
 
     Names and text may contain spaces; "|" and ";" may not appear inside a field.
 */
@@ -51,6 +56,9 @@ namespace mwmp
         /// the book is open on screen (the chat window steps aside for it)
         void setBookOpen(bool open);
         bool isBookOpen();
+
+        /// true once after the book opens (at most every 3 seconds): time to ask the server for fresh quest notes
+        bool takeRefreshRequest();
 
         /// Note for a Morrowind quest's journal topic (lower-case id), or nullptr
         const QuestNote* findNote(const std::string& topicId);

@@ -1,6 +1,7 @@
 #include "JournalPlus.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 
 #include <components/misc/stringops.hpp>
@@ -11,6 +12,16 @@ namespace
     unsigned int revision = 0;
     std::map<std::string, mwmp::JournalPlus::QuestNote> notes;
     std::vector<mwmp::JournalPlus::ServerQuest> serverQuests;
+
+    // "mm journal begin" ... "mm journal end": a whole new set, gathered aside and swapped in at once, so the open book
+    // never shows half of it
+    bool staging = false;
+    std::map<std::string, mwmp::JournalPlus::QuestNote> stagedNotes;
+    std::vector<mwmp::JournalPlus::ServerQuest> stagedQuests;
+
+    bool refreshWanted = false;
+    std::chrono::steady_clock::time_point lastRefresh;
+    bool refreshedOnce = false;
 
     std::vector<std::string> splitOn(const std::string& text, char separator)
     {
@@ -47,7 +58,25 @@ namespace mwmp
         }
 
         static bool sBookOpen = false;
-        void setBookOpen(bool open) { sBookOpen = open; }
+        void setBookOpen(bool open)
+        {
+            if (open && !sBookOpen && enabled)
+                refreshWanted = true;
+            sBookOpen = open;
+        }
+
+        bool takeRefreshRequest()
+        {
+            if (!refreshWanted)
+                return false;
+            refreshWanted = false;
+            const auto now = std::chrono::steady_clock::now();
+            if (refreshedOnce && now - lastRefresh < std::chrono::seconds(3))
+                return false;
+            refreshedOnce = true;
+            lastRefresh = now;
+            return true;
+        }
         bool isBookOpen() { return sBookOpen; }
 
         unsigned int getRevision()
@@ -68,7 +97,31 @@ namespace mwmp
 
         void handle(const std::string& what, const std::string& rest)
         {
-            ++revision;
+            if (what == "begin")
+            {
+                staging = true;
+                stagedNotes.clear();
+                stagedQuests.clear();
+                return;
+            }
+            if (what == "end")
+            {
+                if (staging)
+                {
+                    notes.swap(stagedNotes);
+                    serverQuests.swap(stagedQuests);
+                    stagedNotes.clear();
+                    stagedQuests.clear();
+                    staging = false;
+                    ++revision;
+                }
+                return;
+            }
+
+            std::map<std::string, QuestNote>& notes = staging ? stagedNotes : ::notes;
+            std::vector<ServerQuest>& serverQuests = staging ? stagedQuests : ::serverQuests;
+            if (!staging)
+                ++revision;
 
             if (what == "on" || what == "off")
             {
@@ -143,6 +196,11 @@ namespace mwmp
         {
             notes.clear();
             serverQuests.clear();
+            stagedNotes.clear();
+            stagedQuests.clear();
+            staging = false;
+            refreshWanted = false;
+            refreshedOnce = false;
             ++revision;
             enabled = false;
         }

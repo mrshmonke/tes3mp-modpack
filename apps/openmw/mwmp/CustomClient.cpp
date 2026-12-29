@@ -2487,6 +2487,10 @@ namespace mwmp
             echoQueue.pop_front();
         }
 
+        // the better journal was just opened: ask the server for fresh quest notes (it answers with mm journal lines)
+        if (JournalPlus::takeRefreshRequest())
+            chatQueue.push_back("/mmjournal");
+
         while (!chatQueue.empty())
         {
             LocalPlayer *localPlayer = Main::get().getLocalPlayer();
